@@ -57,7 +57,7 @@ public:
 
 	void setCamera(Camera &camera);
 
-	void setAmbianceState(const AmbianceState ambiance);
+	void setAmbianceState(const AmbianceState &ambiance);
 	void setRayleigh(const glm::vec3 &rayleigh);
 	void setMie(const glm::vec3 &mie);
 	void setHGPhase(float hg_phase);
@@ -207,6 +207,7 @@ protected:
 
 	std::optional<std::reference_wrapper<Camera>> _camera;
 	AmbianceState _ambiance;
+	std::array<glm::vec3, 9> _directionalSH;
 
 	TexturePtr _skyLUT;
 
