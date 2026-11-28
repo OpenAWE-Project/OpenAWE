@@ -69,6 +69,50 @@ static void *loadProcAddress(const char *name) {
 	return Platform::getProcAddressGL(name);
 }
 
+inline void setUniform1f(GLint id, float value) {
+	glUniform1f(id, value);
+}
+
+inline void setUniform2f(GLint id, const glm::vec2 &value) {
+	glUniform2fv(id, 1, glm::value_ptr(value));
+}
+
+inline void setUniform3f(GLint id, const glm::vec3 &value) {
+	glUniform3fv(id, 1, glm::value_ptr(value));
+}
+
+inline void setUniform4f(GLint id, const glm::vec4 &value) {
+	glUniform4fv(id, 1, glm::value_ptr(value));
+}
+
+inline void setUniform1fArray(GLint id, const std::vector<float> &values) {
+	glUniform1fv(id, values.size(), values.data());
+}
+
+inline void setUniform2fArray(GLint id, const std::vector<glm::vec2> &values) {
+	glUniform2fv(id, values.size(), reinterpret_cast<const GLfloat *>(values.data()));
+}
+
+inline void setUniform3fArray(GLint id, const std::vector<glm::vec3> &values) {
+	glUniform3fv(id, values.size(), reinterpret_cast<const GLfloat *>(values.data()));
+}
+
+inline void setUniform4fArray(GLint id, const std::vector<glm::vec4> &values) {
+	glUniform4fv(id, values.size(), reinterpret_cast<const GLfloat *>(values.data()));
+}
+
+inline void setUniformMatrix4f(GLint id, const glm::mat4 &value) {
+	glUniformMatrix4fv(id, 1, GL_FALSE, glm::value_ptr(value));
+}
+
+inline void setUniformMatrix4x3fArray(GLint id, const std::vector<glm::mat4x3> &values) {
+	glUniformMatrix4x3fv(id, values.size(), GL_FALSE, reinterpret_cast<const GLfloat *>(values.data()));
+}
+
+inline void setUniformSampler(GLint id, const GLuint value) {
+	glUniform1i(id, value);
+}
+
 Renderer::Renderer(Platform::GLContext &window, const std::string &shaderDirectory)
 	: _window(window)
 	, _shaderDirectory(shaderDirectory)
@@ -430,7 +474,7 @@ void Renderer::drawWorld(const std::string &stage) {
 		}
 
 		if (screenRes)
-			currentShader->setUniform2f(*screenRes, screenResolution);
+			setUniform2f(*screenRes, screenResolution);
 
 		GLuint textureSlotShader = 0;
 		if (lightBuffer) {
@@ -438,7 +482,7 @@ void Renderer::drawWorld(const std::string &stage) {
 				glActiveTexture(getTextureSlot(textureSlotShader));
 				_lightBufferTexture->bind();
 				activeTextures[textureSlotShader] = _lightBufferTexture.get();
-				currentShader->setUniformSampler(*lightBuffer, textureSlotShader);
+				setUniformSampler(*lightBuffer, textureSlotShader);
 			}
 
 			// Even if the light buffer is already bound, we have to make sure, we increment the textureSlot Shader to
@@ -478,15 +522,15 @@ void Renderer::drawWorld(const std::string &stage) {
 			}
 
 			if (localToView)
-				currentShader->setUniformMatrix4f(*localToView, mv);
+				setUniformMatrix4f(*localToView, mv);
 			if (localToClip)
-				currentShader->setUniformMatrix4f(*localToClip, mvp);
+				setUniformMatrix4f(*localToClip, mvp);
 			if (viewToClip)
-				currentShader->setUniformMatrix4f(*viewToClip, _projection);
+				setUniformMatrix4f(*viewToClip, _projection);
 			if (viewToWorld)
-				currentShader->setUniformMatrix4f(*viewToWorld, vm);
+				setUniformMatrix4f(*viewToWorld, vm);
 			if (worldToView)
-				currentShader->setUniformMatrix4f(*worldToView, _view);
+				setUniformMatrix4f(*worldToView, _view);
 
 			for (const auto &meshToRender: task.partMeshsToRender) {
 				const auto &partmesh = partMeshs[meshToRender];
@@ -518,20 +562,20 @@ void Renderer::drawWorld(const std::string &stage) {
 				}
 
 				GLuint textureSlot = textureSlotShader;
-				applyUniforms(currentShader, partmesh.material.getUniforms(stage), textureSlot, activeTextures);
+				applyUniforms(partmesh.material.getUniforms(stage), textureSlot, activeTextures);
 
 				const auto uniforms = task.model->getUniforms(
 						stage,
 						pass.id.programName,
 						pass.id.properties
 				);
-				applyUniforms(currentShader, uniforms, textureSlot, activeTextures);
+				applyUniforms(uniforms, textureSlot, activeTextures);
 
 				if (task.model->hasSkeleton() && skinningMatrices) {
 					const auto matrices = task.model->getSkeleton().getSkinningMatrices(partmesh.boneMap);
-					currentShader->setUniformMatrix4x3fArray(*skinningMatrices, matrices);
+					setUniformMatrix4x3fArray(*skinningMatrices, matrices);
 				} else if (skinningMatrices) {
-					currentShader->setUniformMatrix4x3fArray(*skinningMatrices, placeholderMatrices);
+					setUniformMatrix4x3fArray(*skinningMatrices, placeholderMatrices);
 				}
 
 				GLenum type;
@@ -696,7 +740,7 @@ void Renderer::drawLights() {
 		glStencilFuncSeparate(GL_BACK, GL_ALWAYS, 1, 0xFF);
 		glStencilOpSeparate(GL_BACK, GL_KEEP, GL_REPLACE, GL_KEEP);
 
-		stencilProgram->setUniformMatrix4f(localToClipStencilIndex, vp * light->getTransform());
+		setUniformMatrix4f(localToClipStencilIndex, vp * light->getTransform());
 
 		glDrawElements(
 				GL_TRIANGLES,
@@ -719,21 +763,21 @@ void Renderer::drawLights() {
 		if (linearDepthIndex) {
 			glActiveTexture(GL_TEXTURE0);
 			_depthTexture->bind();
-			pointlightProgram->setUniformSampler(linearDepthIndex, 0);
+			setUniformSampler(linearDepthIndex, 0);
 		}
 
 		glActiveTexture(GL_TEXTURE1);
 		_normalTexture->bind();
-		pointlightProgram->setUniformSampler(normalBufferIndex, 1);
+		setUniformSampler(normalBufferIndex, 1);
 
 		const auto cameraLightPositionView = _view * light->getTransform()[3];
 
-		pointlightProgram->setUniform2f(screenResIndex, glm::vec2(1920, 1080));
-		pointlightProgram->setUniformMatrix4f(localToClipIndex, vp * light->getTransform());
-		pointlightProgram->setUniformMatrix4f(clipToViewIndex, clipToView);
-		pointlightProgram->setUniform3f(lightPositionIndex, cameraLightPositionView);
-		pointlightProgram->setUniform3f(lightColorIndex, light->getColor() * light->getIntensity());
-		pointlightProgram->setUniform4f(lightFalloffIndex, light->getFalloff());
+		setUniform2f(screenResIndex, glm::vec2(1920, 1080));
+		setUniformMatrix4f(localToClipIndex, vp * light->getTransform());
+		setUniformMatrix4f(clipToViewIndex, clipToView);
+		setUniform3f(lightPositionIndex, cameraLightPositionView);
+		setUniform3f(lightColorIndex, light->getColor() * light->getIntensity());
+		setUniform4f(lightFalloffIndex, light->getFalloff());
 
 		glDrawElements(
 				GL_TRIANGLES,
@@ -782,8 +826,8 @@ void Renderer::drawGUI() {
 
 			glActiveTexture(getTextureSlot(0));
 			std::dynamic_pointer_cast<Graphics::OpenGL::GLTexture>(part.texture)->bind();
-			program->setUniformSampler(locationTexture, 0);
-			program->setUniformMatrix4f(locationMVP, vp * m2);
+			setUniformSampler(locationTexture, 0);
+			setUniformMatrix4f(locationMVP, vp * m2);
 
 			glDrawElementsBaseVertex(
 					GL_TRIANGLES,
@@ -832,7 +876,7 @@ void Renderer::drawSky() {
 	for (const auto &mesh: skyMesh->getMeshs()) {
 		assert(glGetError() == GL_NO_ERROR);
 		std::static_pointer_cast<Graphics::OpenGL::VAO>(
-				mesh.vertexAttributes.find("night_sky")->second
+				mesh.vertexAttributes.find("generate_sky")->second
 		)->bind();
 
 		indices->bind();
@@ -848,10 +892,10 @@ void Renderer::drawSky() {
 		if (noiseMap) {
 			glActiveTexture(getTextureSlot(textureSlot));
 			_noiseMap->bind();
-			skyProgram->setUniformSampler(*noiseMap, textureSlot++);
+			setUniformSampler(*noiseMap, textureSlot++);
 		}
-		applyUniforms(skyProgram, mesh.material.getUniforms("generate_sky"), textureSlot, activeTextures);
-		applyUniforms(skyProgram, _sky->getUniforms(), textureSlot, activeTextures);
+		applyUniforms(mesh.material.getUniforms("generate_sky"), textureSlot, activeTextures);
+		applyUniforms(_sky->getUniforms(), textureSlot, activeTextures);
 
 		const auto index = std::get<Index>(mesh.index);
 		glDrawElements(
@@ -1084,26 +1128,58 @@ Renderer::createAttributeObject(
 	return vao;
 }
 
-void Renderer::applyUniforms(ProgramPtr &program, const std::vector<Material::Uniform> &uniforms, GLuint &textureSlot, ActiveTextures
+void Renderer::applyUniforms(const std::vector<Material::Uniform> &uniforms, GLuint &textureSlot, ActiveTextures
                              &activeTextures) {
 	for (const auto &attribute: uniforms) {
 		if (attribute.index == -1)
 			continue;
 
 		std::visit(Common::Overloaded{
-			[&](const float& value) {program->setUniform1f(attribute.index, value);},
-			[&](const glm::vec2& value) {program->setUniform2f(attribute.index, value);},
-			[&](const glm::vec3& value) {program->setUniform3f(attribute.index, value);},
-			[&](const glm::vec4& value) {program->setUniform4f(attribute.index, value);},
-			[&](const std::vector<float>& values){program->setUniform1fArray(attribute.index, values);},
-			[&](const std::vector<glm::vec2>& values){program->setUniform2fArray(attribute.index, values);},
-			[&](const std::vector<glm::vec3>& values){program->setUniform3fArray(attribute.index, values);},
-			[&](const std::vector<glm::vec4>& values){program->setUniform4fArray(attribute.index, values);},
+			[&](const float& value) {
+				glUniform1f(attribute.index, value);
+			},
+			[&](const glm::vec2& value) {
+				glUniform2fv(attribute.index, 1, glm::value_ptr(value));
+			},
+			[&](const glm::vec3& value) {
+				glUniform3fv(attribute.index, 1, glm::value_ptr(value));
+			},
+			[&](const glm::vec4& value) {
+				glUniform4fv(attribute.index, 1, glm::value_ptr(value));
+			},
+			[&](const std::vector<float>& values) {
+				glUniform1fv(
+					attribute.index,
+					static_cast<GLsizei>(values.size()),
+					values.data()
+				);
+			},
+			[&](const std::vector<glm::vec2>& values) {
+				glUniform2fv(
+					attribute.index,
+					static_cast<GLsizei>(values.size()),
+					reinterpret_cast<const GLfloat*>(values.data())
+				);
+			},
+			[&](const std::vector<glm::vec3>& values) {
+				glUniform3fv(
+					attribute.index,
+					static_cast<GLsizei>(values.size()),
+					reinterpret_cast<const GLfloat*>(values.data())
+				);
+			},
+			[&](const std::vector<glm::vec4>& values) {
+				glUniform4fv(
+					attribute.index,
+					static_cast<GLsizei>(values.size()),
+					reinterpret_cast<const GLfloat*>(values.data())
+				);
+			},
 			[&](const TexturePtr& value) {
 				if (activeTextures.at(textureSlot) != value.get()) {
 					glActiveTexture(getTextureSlot(textureSlot));
 					std::dynamic_pointer_cast<GLTexture>(value)->bind();
-					program->setUniformSampler(attribute.index, textureSlot);
+					glUniform1i(attribute.index, static_cast<GLint>(textureSlot));
 					activeTextures.at(textureSlot) = value.get();
 				}
 				textureSlot += 1;

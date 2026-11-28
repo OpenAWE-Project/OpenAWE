@@ -83,13 +83,11 @@ private:
 
 	/*!
 	 * Apply a vector of uniforms to a program
-	 * \param program The program to apply the uniforms to
 	 * \param uniforms The uniforms to apply to the program
 	 * \param textureSlot The current texture slot, gets incremented when new textures are applied
 	 * \param activeTextures The currently active textures to skip if they are already bound
 	 */
 	void applyUniforms(
-		ProgramPtr &program,
 		const std::vector<Material::Uniform> &uniforms,
 		GLuint &textureSlot, ActiveTextures &activeTextures
 	);
