@@ -1,22 +1,16 @@
-# How to contribute to OpenAWE
-First of all, thanks for taking the time to contribute to this project.
+# How to contribute to DuMalEngine
+
+First of all, thanks for taking the time to contribute to **DuMalEngine** (based on OpenAWE)!
 
 ## Did you find a bug?
-* Ensure the bug was not already reported by searching on GitHub under [issues](https://github.com/openawe-project/openawe/issues).
-* If you are unable to find an open issue for the problem, [open a new one](https://github.com/openawe-project/openawe/issues/new).
-* Be sure to include a title and clear description, and as much information as possible to the issue. The more 
-  information is provided, the easier it is for someone to fix the bug.
+* Ensure the bug was not already reported by searching under [issues](https://github.com/cassiomc1/DuMalEngine/issues).
+* If you are unable to find an open issue for the problem, [open a new one](https://github.com/cassiomc1/DuMalEngine/issues/new).
+* Include a clear title, reproduction steps, OS/browser info, and whether the issue affects the **Native C++ core** or the **Three.js Web SDK / Studio (`web/`)**.
 
-## Did you write a patch that fixes a bug?
-* Open a new pull request with the patch
-* Ensure the PR description clearly describes the problem and solution. Include the relevant issue number if applicable.
+## Did you write a patch?
+* Open a Pull Request describing the problem and solution, referencing any related issue.
+* For **Web / Three.js** changes, please ensure `cd web && npm run typecheck && npm test && npm run build && npm run build:lib` passes cleanly.
+* For **Native C++** changes, please ensure CMake builds cleanly and `ctest --output-on-failure` passes.
 
-## Do you intend to add a new feature or change an existing one?
-* First of all we have a potential list of features planned and open for grabs in the [issues](https://github.com/openawe-project/openawe/issues)
-  and [projects](https://github.com/openawe-project/openawe/projects).
-* If you have a new feature which is not available in the issues, or have questions about an existing feature feel free 
-  to discuss it with us on [gitter](https://gitter.im/OpenAWE-Project/community).
-* Do not open an issue about a new feature until you have collected positibe feedback about the change.
-
-## Do you have questions about the source code?
-* Feel free to join our [gitter](https://gitter.im/OpenAWE-Project/community) chat and ask your questions there
+## License
+All contributions are submitted under the project's [GPL-3.0-or-later](LICENSE) license.

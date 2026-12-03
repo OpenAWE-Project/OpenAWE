@@ -64,10 +64,15 @@
 #include "src/utils.h"
 #include "src/world.h"
 
+#ifndef DUMALENGINE_VERSION
+#define DUMALENGINE_VERSION "0.1.0"
+#endif
+
 static constexpr uint32_t kLockMouse = Common::crc32("MOUSE_LOCK");
 
 bool Game::parseArguments(int argc, char **argv) {
-	CLI::App app("Reimplmentation of the Alan Wake Engine", "awe");
+	CLI::App app("DuMalEngine - Open implementation of the Alan Wake Engine", "dumalengine");
+	app.set_version_flag("-v,--version", std::string("DuMalEngine ") + DUMALENGINE_VERSION);
 
 	unsigned int debugLevel;
 
@@ -121,7 +126,7 @@ void Game::init() {
 	spdlog::debug("SSSE3: {}",  Common::hasSSSE3());
 	spdlog::debug("NEON: {}",   Common::hasNEON());
 
-	spdlog::info("Initializing AWE...");
+	spdlog::info("Initializing DuMalEngine v{}...", DUMALENGINE_VERSION);
 
 	if (_path.empty()) {
 		spdlog::warn("No data path given, using current working directory");
@@ -174,11 +179,11 @@ void Game::init() {
 			engine = kAlanWakesAmericanNightmare;
 			break;
 		case kResultQuantumBreak:
-			throw CreateException("Quantum Break is not yet supported by OpenAWE.");
+			throw CreateException("Quantum Break is not yet supported by DuMalEngine.");
 		case kResultAlanWakeRemastered:
-			throw CreateException("Alan Wake Remastered is not yet supported by OpenAWE.");
+			throw CreateException("Alan Wake Remastered is not yet supported by DuMalEngine.");
 		case kResultControl:
-			throw CreateException("Control is not yet supported by OpenAWE.");
+			throw CreateException("Control is not yet supported by DuMalEngine.");
 		case kResultUnknown:
 		default:
 			throw CreateException("Unknown game data was supplied.");
@@ -261,11 +266,11 @@ void Game::init() {
 			);
 			break;
 		case kQuantumBreak:
-			throw Common::Exception("This game is not yet supported by OpenAWE");
+			throw Common::Exception("This game is not yet supported by DuMalEngine");
 		default:
 			throw Common::Exception("Game engine not recognized");
 	}
-	_window->setTitle(_engine->getName());
+	_window->setTitle(std::format("DuMalEngine - {}", _engine->getName()));
 
 	Threads.add([this](){
 		const auto start = std::chrono::steady_clock::now();
@@ -274,19 +279,20 @@ void Game::init() {
 		_engine->init();
 
 		const auto finished = std::chrono::steady_clock::now();
-		spdlog::info("Loading level took {} seconds", std::chrono::duration_cast<std::chrono::milliseconds>(finished - start).count());
+		const auto elapsedSec = std::chrono::duration<double>(finished - start).count();
+		spdlog::info("Loading level took {:.2f} seconds", elapsedSec);
 	});
 }
 
 void Game::start() {
-	spdlog::info("Starting AWE...");
+	spdlog::info("Starting DuMalEngine...");
 
 	ControlledFreeCamera freeCamera;
 
 	GfxMan.setCamera(freeCamera);
 
 	Graphics::Text text;
-	text.setText(u"OpenAWE - v0.0.1");
+	text.setText(std::format("DuMalEngine - v{}", DUMALENGINE_VERSION));
 	text.show();
 
 	// Allow locking and unlocking the mouse
@@ -349,7 +355,6 @@ void Game::start() {
 	double lastTimeFPS = 0.0;
 
 	bool exit = false;
-	std::chrono::system_clock::time_point last, now;
 	while (!exit) {
 		double time = _platform.getTime();
 
@@ -413,7 +418,7 @@ void Game::start() {
 	transformModelObserver.disconnect();
 	transformLightObserver.disconnect();
 
-	spdlog::info("Stopping AWE...");
+	spdlog::info("Stopping DuMalEngine...");
 
 	_engine->writeConfiguration();
 

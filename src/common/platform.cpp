@@ -65,28 +65,33 @@ Language iso639ToLang(const std::string code) {
 }
 
 bool isX11() {
-	return std::string(std::getenv("XDG_SESSION_TYPE")) == "x11";
+	const char *sessionType = std::getenv("XDG_SESSION_TYPE");
+	return sessionType != nullptr && std::string(sessionType) == "x11";
 }
 
 bool isWayland() {
-	return std::string(std::getenv("XDG_SESSION_TYPE")) == "wayland";
+	const char *sessionType = std::getenv("XDG_SESSION_TYPE");
+	return sessionType != nullptr && std::string(sessionType) == "wayland";
 }
 
 Language getSystemLanguage() {
 #if OS_LINUX || OS_MACOS
-	std::string lang = Common::toLower(std::locale("").name());
+	try {
+		std::string lang = Common::toLower(std::locale("").name());
 
-	// Check if the locale is a [language]_[locale].[encoding] triplet
-	if (std::regex_match(lang, std::regex("[a-z]+(\\_[a-z]+)?(\\.[a-z0-9\\-]+)?"))) {
-		const auto split = Common::split(lang, std::regex("\\_|\\."));
+		// Check if the locale is a [language]_[locale].[encoding] triplet
+		if (std::regex_match(lang, std::regex("[a-z]+(\\_[a-z]+)?(\\.[a-z0-9\\-]+)?"))) {
+			const auto split = Common::split(lang, std::regex("\\_|\\."));
 
-		const auto langCode = split[0];
-		const auto localeCode = split[1];
+			if (!split.empty()) {
+				const auto language = iso639ToLang(split[0]);
 
-		const auto language = iso639ToLang(langCode);
-
-		if (language != kUnrecognized)
-			return language;
+				if (language != kUnrecognized)
+					return language;
+			}
+		}
+	} catch (const std::runtime_error &) {
+		// Fall back to English if the system locale cannot be initialized
 	}
 #endif
 
@@ -99,16 +104,18 @@ std::string getHomeDirectory() {
 
 #if OS_LINUX || OS_MACOS
 	const char *homeEnv = std::getenv("HOME");
-	home = std::string(homeEnv);
+	if (homeEnv != nullptr)
+		home = std::string(homeEnv);
 	if (home.empty()) {
 		struct passwd *pwd = getpwuid(getuid());
-		if (pwd)
+		if (pwd && pwd->pw_dir)
 			home = pwd->pw_dir;
 		else
 			home = ".";
 	}
 #elif OS_WINDOWS
-    home = std::getenv("USERPROFILE");
+	const char *userProfile = std::getenv("USERPROFILE");
+	home = userProfile != nullptr ? std::string(userProfile) : ".";
 #endif
 	return home;
 }
@@ -117,7 +124,7 @@ std::string getUserDataDirectory() {
 	std::string userData = "";
 #if OS_LINUX
 	const char *xdgUserData = std::getenv("XDG_DATA_HOME");
-	if (!xdgUserData) {
+	if (!xdgUserData || xdgUserData[0] == '\0') {
 		userData = getHomeDirectory();
 		if (userData.empty())
 			userData = ".";
@@ -127,10 +134,10 @@ std::string getUserDataDirectory() {
 		userData = xdgUserData;
 	}
 #elif OS_MACOS
-	userData = "~/Library/Application Support";
+	userData = getHomeDirectory() + "/Library/Application Support";
 #elif OS_WINDOWS
-    std::string appData = std::getenv("APPDATA");
-    userData = appData;
+	const char *appData = std::getenv("APPDATA");
+	userData = appData != nullptr ? std::string(appData) : getHomeDirectory();
 #endif
 
 	return userData;

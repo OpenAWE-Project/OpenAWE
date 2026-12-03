@@ -1,0 +1,7 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+pillow>=10.4.0
+numpy>=1.26.0
+python-multipart>=0.0.12
+# torch is preinstalled in Google Colab H100 runtimes with CUDA support

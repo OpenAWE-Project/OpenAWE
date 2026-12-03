@@ -1,4 +1,4 @@
-name: Build OpenAWE
+name: Build & Test DuMalEngine
 on: ['push', 'pull_request']
 
 env:
@@ -13,6 +13,78 @@ env:
   HOMEBREW_NO_AUTO_UPDATE: 1
 
 jobs:
+  web:
+    name: Web (Three.js SDK & Studio)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build Studio App
+        run: npm run build
+
+      - name: Build Three.js SDK Library
+        run: npm run build:lib
+
+      - name: Upload Web Studio Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dumalengine-web-studio
+          path: web/dist
+
+  mcp-and-colab:
+    name: MCP Server & Colab H100 Renderer
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: mcp-server/package-lock.json
+
+      - name: Build & Test MCP Server
+        working-directory: mcp-server
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Setup Python & Test Colab H100 Renderer
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Colab H100 Server & Notebook
+        run: |
+          pip install -r colab-renderer/requirements.txt httpx
+          python -m py_compile colab-renderer/schemas.py colab-renderer/backends.py colab-renderer/server.py
+          python -m json.tool colab-renderer/DuMalEngine_Colab_H100.ipynb > /dev/null
+          PYTHONPATH=colab-renderer python -m unittest colab-renderer/tests/test_renderer.py -v
+
   build:
     strategy:
       matrix:
@@ -20,11 +92,11 @@ jobs:
           - name: Linux GCC
             os: ubuntu-24.04
             compiler: gcc
-            extra_cmake_args:
+            extra_cmake_args: |
               -DCMAKE_C_COMPILER_LAUNCHER=ccache \
               -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
               -DCMAKE_C_COMPILER=gcc \
-              -DCMAKE_CXX_COMPILER=g++ \
+              -DCMAKE_CXX_COMPILER=g++
           - name: Linux Clang
             os: ubuntu-24.04
             compiler: clang
@@ -32,27 +104,27 @@ jobs:
               -DCMAKE_C_COMPILER_LAUNCHER=ccache \
               -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
               -DCMAKE_C_COMPILER=clang \
-              -DCMAKE_CXX_COMPILER=clang++ \
+              -DCMAKE_CXX_COMPILER=clang++
           - name: Windows MSVC
             os: windows-2022
             extra_cmake_args: |
-              -DCMAKE_TOOLCHAIN_FILE=$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake \
-          - name: MacOS x86 Clang
-            os: macos-26-intel
+              -DCMAKE_TOOLCHAIN_FILE=$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake
+          - name: macOS ARM64 Clang
+            os: macos-15
             compiler: clang
-            extra_cmake_args: | 
+            extra_cmake_args: |
               -DCMAKE_C_COMPILER_LAUNCHER=ccache \
               -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
               -DCMAKE_C_COMPILER=clang \
               -DCMAKE_CXX_COMPILER=clang++ \
               -DOPENAL_LIBRARY=/opt/homebrew/opt/openal-soft/lib/libopenal.dylib \
-              -DOPENAL_INCLUDE_DIR=/opt/homebrew/opt/openal-soft/include/AL \
+              -DOPENAL_INCLUDE_DIR=/opt/homebrew/opt/openal-soft/include/AL
 
-    name: ${{ matrix.name }}
+    name: Native (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           submodules: 'true'
 
@@ -78,9 +150,8 @@ jobs:
             ccache \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev \
             libwayland-dev wayland-protocols libxkbcommon-dev
-          
+
           # Build and install glfw 3.4
-          # TODO: Remove this when glfw 3.4 is available
           git clone https://github.com/glfw/glfw.git --branch 3.4 && cd glfw && cmake -S . -B build && cmake --build build -j && sudo cmake --install build
 
       - name: Install dependencies with vcpkg
@@ -99,15 +170,15 @@ jobs:
           vcpkg install zlib glfw3 libogg libvorbis libtheora spdlog openal-soft bullet3 fmt gtest tinyxml2 glm opengl lz4 boost-dynamic-bitset boost-math boost-algorithm boost-pfr shaderc
 
       - name: Install dependencies with brew
-        if: ${{ matrix.os == 'macos-26-intel' }}
+        if: ${{ startsWith(matrix.os, 'macos') }}
         run: |
           brew install zlib glfw libogg libvorbis theora spdlog openal-soft bullet fmt googletest tinyxml2 glm lz4 boost ccache shaderc
 
       - name: Cache non-Windows build with ccache
-        if: ${{ matrix.os != 'windows-2019' }}
-        uses: actions/cache@v3
+        if: ${{ matrix.os != 'windows-2022' }}
+        uses: actions/cache@v4
         with:
-          path: ${{github.workspace}}/.ccache
+          path: ${{ github.workspace }}/.ccache
           key: ${{ matrix.os }}-${{ matrix.compiler }}-build-compile-cache-${{ github.ref_name }}-${{ hashFiles('**/src/*.cpp', '**/src/*.h') }}
           restore-keys: |
             ${{ matrix.os }}-${{ matrix.compiler }}-build-compile-cache-${{ github.ref_name }}-
@@ -117,19 +188,19 @@ jobs:
       - name: Configure CMake
         shell: bash
         run: |
-          cmake -B $GITHUB_WORKSPACE/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} ${{ matrix.extra_cmake_args }} .
+          cmake -B $GITHUB_WORKSPACE/build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} ${{ matrix.extra_cmake_args }} .
 
       - name: Build
         shell: bash
-        run: cmake --build $GITHUB_WORKSPACE/build --config ${{env.BUILD_TYPE}}
+        run: cmake --build $GITHUB_WORKSPACE/build --config ${{ env.BUILD_TYPE }} --parallel
 
       - name: Test
-        working-directory: ${{github.workspace}}/build
+        working-directory: ${{ github.workspace }}/build
         shell: bash
-        run: ctest -C ${{env.BUILD_TYPE}} --output-on-failure
+        run: ctest -C ${{ env.BUILD_TYPE }} --output-on-failure
 
       - name: Pack Artifacts
-        working-directory: ${{github.workspace}}/build
+        working-directory: ${{ github.workspace }}/build
         shell: bash
         run: cpack
 
@@ -137,4 +208,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
-          path: ${{github.workspace}}/build/*.zip
+          path: ${{ github.workspace }}/build/*.zip

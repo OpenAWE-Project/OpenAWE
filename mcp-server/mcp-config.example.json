@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "dumalengine": {
+      "command": "node",
+      "args": [
+        "/ABSOLUTE/PATH/TO/DuMalEngine/mcp-server/dist/index.js"
+      ],
+      "env": {
+        "DUMAL_BRIDGE_PORT": "4173",
+        "DUMAL_COLAB_URL": "https://YOUR-TUNNEL.trycloudflare.com",
+        "DUMAL_COLAB_TOKEN": "YOUR-COLAB-BEARER-TOKEN"
+      }
+    }
+  }
+}

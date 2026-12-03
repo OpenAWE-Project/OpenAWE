@@ -1,21 +1,21 @@
-# OpenAWE - A reimplementation of Remedy's Alan Wake Engine
+# DuMalEngine (fork of OpenAWE) - A reimplementation of Remedy's Alan Wake Engine
 #
-# OpenAWE is the legal property of its developers, whose names
+# DuMalEngine is the legal property of its developers, whose names
 # can be found in the AUTHORS file distributed with this source
 # distribution.
 #
-# OpenAWE is free software; you can redistribute it and/or
+# DuMalEngine is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
 # as published by the Free Software Foundation; either version 3
 # of the License, or (at your option) any later version.
 #
-# OpenAWE is distributed in the hope that it will be useful,
+# DuMalEngine is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with OpenAWE. If not, see <http://www.gnu.org/licenses/>.
+# along with DuMalEngine. If not, see <http://www.gnu.org/licenses/>.
 
 add_executable(unrmdp unrmdp.cpp)
 target_link_libraries(
@@ -91,6 +91,13 @@ target_link_libraries(
         awe_lib
 )
 
+add_executable(binmsh2gltf binmsh2gltf.cpp)
+target_link_libraries(
+        binmsh2gltf
+        awe_common
+        awe_lib
+)
+
 if (LZ4_FOUND)
     add_executable(unrmdblob unrmdblob.cpp)
     target_link_libraries(
@@ -119,6 +126,8 @@ install(
         cid2xml
         tex2dds
         fsb2wav
+        havok2gltf
+        binmsh2gltf
 
         DESTINATION ${CMAKE_INSTALL_BINDIR}
         RUNTIME_DEPENDENCIES

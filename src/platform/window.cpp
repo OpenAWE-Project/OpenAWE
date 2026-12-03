@@ -40,6 +40,9 @@ Window::Window(ContextType type) {
 			glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 			glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API);
 			glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#ifdef __APPLE__
+			glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+#endif
 			glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
 			glfwWindowHint(GLFW_SAMPLES, 4);
 			glfwWindowHint(GLFW_DOUBLEBUFFER, GLFW_TRUE);
@@ -62,7 +65,9 @@ Window::Window(ContextType type) {
 
 	glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-	_window = glfwCreateWindow(1920, 1080, "", nullptr, nullptr);
+	_window = glfwCreateWindow(1920, 1080, "DuMalEngine", nullptr, nullptr);
+	if (!_window)
+		throw std::runtime_error("Failed to create GLFW window for DuMalEngine");
 
 	glfwSetInputMode(_window, GLFW_STICKY_KEYS, GLFW_TRUE);
 
@@ -98,7 +103,10 @@ Window::Window(ContextType type) {
 
 Window::~Window() {
 	ImGui_ImplGlfw_Shutdown();
-	glfwDestroyWindow(_window);
+	if (_imguiCtx)
+		ImGui::DestroyContext(reinterpret_cast<ImGuiContext*>(_imguiCtx));
+	if (_window)
+		glfwDestroyWindow(_window);
 }
 
 void Window::makeCurrent() {

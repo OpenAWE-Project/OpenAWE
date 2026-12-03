@@ -32,7 +32,7 @@
 #include "src/awe/packmetafile.h"
 
 int main(int argc, char** argv) {
-	CLI::App app("Convert packmeta file to xml file", "rdb2xml");
+	CLI::App app("Convert packmeta file to xml file", "packmeta2xml");
 
 	std::string resourcedbFile;
 

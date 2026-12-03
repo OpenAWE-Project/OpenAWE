@@ -1,9 +1,21 @@
-# CLion Files
+# IDE / Editor files
 .idea
 cmake-build-*
-# VS Code files
 .vscode
 .clangd
+.DS_Store
+
+# Build artifacts
+build/
+web/node_modules/
+web/dist/
+web/dist-lib/
+web/coverage/
+mcp-server/node_modules/
+mcp-server/dist/
+colab-renderer/__pycache__/
+colab-renderer/tests/__pycache__/
+*.pyc
 
 # Engine files
 *.bin

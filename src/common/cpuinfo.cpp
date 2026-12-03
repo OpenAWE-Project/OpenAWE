@@ -34,6 +34,10 @@
 #   define HWCAP_NEON (1 << 12)
 #endif
 
+#if defined(__APPLE__)
+#   include <sys/sysctl.h>
+#endif
+
 #include "src/common/cpuinfo.h"
 #include "src/common/strutil.h"
 #include "src/common/readfile.h"
@@ -130,6 +134,8 @@ std::string getCPUVendor() {
 #elif ARCH_ARM && OS_LINUX
 	const auto implementerID = std::stoi(getCPUInfoParameter("CPU implementer"), 0, 16);
 	return getARMVendorName(implementerID);
+#elif defined(__APPLE__) && defined(__aarch64__)
+	return "Apple";
 #else
 	return "<unknown>";
 #endif
@@ -146,6 +152,17 @@ std::string getCPUName() {
 	std::string name(reinterpret_cast<char*>(data));
 
 	return name;
+#elif defined(__APPLE__)
+	size_t size = 0;
+	if (sysctlbyname("machdep.cpu.brand_string", nullptr, &size, nullptr, 0) == 0 && size > 0) {
+		std::string name(size, '\0');
+		if (sysctlbyname("machdep.cpu.brand_string", name.data(), &size, nullptr, 0) == 0) {
+			while (!name.empty() && name.back() == '\0')
+				name.pop_back();
+			return name;
+		}
+	}
+	return "<unknown>";
 #else
 	return "<unknown>";
 #endif
@@ -189,9 +206,11 @@ bool hasSSSE3() {
 
 bool hasNEON() {
 #if HAS_GETAUXVAL
-    return (getauxval(AT_HWCAP) & HWCAP_NEON) == HWCAP_NEON;
+	return (getauxval(AT_HWCAP) & HWCAP_NEON) == HWCAP_NEON;
+#elif defined(__aarch64__) || defined(__ARM_NEON)
+	return true;
 #else
-    return false;
+	return false;
 #endif
 }
 

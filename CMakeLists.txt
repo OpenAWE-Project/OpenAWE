@@ -1,24 +1,35 @@
-# OpenAWE - A reimplementation of Remedy's Alan Wake Engine
+# DuMalEngine (fork of OpenAWE) - A reimplementation of Remedy's Alan Wake Engine
 #
-# OpenAWE is the legal property of its developers, whose names
+# DuMalEngine is the legal property of its developers, whose names
 # can be found in the AUTHORS file distributed with this source
 # distribution.
 #
-# OpenAWE is free software; you can redistribute it and/or
+# DuMalEngine is free software; you can redistribute it and/or
 # modify it under the terms of the GNU General Public License
 # as published by the Free Software Foundation; either version 3
 # of the License, or (at your option) any later version.
 #
-# OpenAWE is distributed in the hope that it will be useful,
+# DuMalEngine is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with OpenAWE. If not, see <http://www.gnu.org/licenses/>.
+# along with DuMalEngine. If not, see <http://www.gnu.org/licenses/>.
 
 cmake_minimum_required(VERSION 3.21)
-project(OpenAWE VERSION 0.0.1)
+project(
+    DuMalEngine
+    VERSION 0.1.0
+    DESCRIPTION "DuMalEngine - Open implementation of the Alan Wake Engine with Three.js Web integration"
+    LANGUAGES C CXX
+)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+add_compile_definitions(
+    DUMALENGINE_NAME="${PROJECT_NAME}"
+    DUMALENGINE_VERSION="${PROJECT_VERSION}"
+)
 
 include(GoogleTest)
 include(ExternalProject)
@@ -79,7 +90,9 @@ check_and_set_compiler_flag("-Wparentheses")
 check_and_set_compiler_flag("-Wswitch")
 check_and_set_compiler_flag("-Wsign-compare")
 check_and_set_compiler_flag("-Wimplicit-fallthrough")
-check_and_set_compiler_flag("-mssse3")
+if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|i[3-6]86|x86)$")
+    check_and_set_compiler_flag("-mssse3")
+endif ()
 check_and_set_compiler_flag_cxx("-Wreorder")
 
 # ------------------------------------
@@ -422,11 +435,11 @@ add_library(awe_engines ${SOURCE_FILES})
 target_link_libraries(awe_engines awe_common awe_lib awe_graphics)
 
 # ------------------------------------
-# Main awe executable
+# Main DuMalEngine executable
 file(GLOB SOURCE_FILES src/*.cpp src/*.h)
-add_executable(awe ${SOURCE_FILES})
+add_executable(dumalengine ${SOURCE_FILES})
 target_link_libraries(
-        awe
+        dumalengine
 
         awe_common
         awe_lib
@@ -440,7 +453,7 @@ target_link_libraries(
 )
 
 install(
-        TARGETS awe
+        TARGETS dumalengine
         DESTINATION ${CMAKE_INSTALL_BINDIR}
         RUNTIME_DEPENDENCIES
         PRE_EXCLUDE_REGEXES api-ms-.*
@@ -452,12 +465,12 @@ install(
 if (WITH_COMPILED_SHADERS)
     include(CompileTechnique)
     find_package(GLSLC REQUIRED)
-    add_custom_target(awe_shaders)
+    add_custom_target(dumalengine_shaders)
     file(GLOB TECHNIQUE_FILES "techniques/*.json")
     foreach(technique_file IN ITEMS ${TECHNIQUE_FILES})
-        compile_technique(awe_shaders ${GLSLC_EXECUTABLE} ${technique_file})
+        compile_technique(dumalengine_shaders ${GLSLC_EXECUTABLE} ${technique_file})
     endforeach()
-    add_dependencies(awe awe_shaders)
+    add_dependencies(dumalengine dumalengine_shaders)
 endif ()
 
 # ------------------------------------
@@ -469,16 +482,16 @@ endif ()
 # ------------------------------------
 # Data
 file(GLOB DATA_FILES data/*.xml)
-install(FILES ${DATA_FILES} DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/openawe)
+install(FILES ${DATA_FILES} DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dumalengine)
 
 # ------------------------------------
 # Unit Tests
 if (GTEST_FOUND)
     list(FILTER SOURCE_FILES EXCLUDE REGEX \\.*/awe.cpp)
     file(GLOB_RECURSE TEST_SOURCE_FILES test/*.cpp)
-    add_executable(awe_test ${TEST_SOURCE_FILES})
+    add_executable(dumalengine_test ${TEST_SOURCE_FILES})
     target_link_libraries(
-            awe_test
+            dumalengine_test
 
             ${GTEST_BOTH_LIBRARIES}
             ${ZLIB_LIBRARIES}
@@ -487,7 +500,7 @@ if (GTEST_FOUND)
             awe_common
             awe_lib
     )
-    gtest_add_tests(TARGET awe_test)
+    gtest_add_tests(TARGET dumalengine_test)
 endif ()
 
 # ------------------------------------

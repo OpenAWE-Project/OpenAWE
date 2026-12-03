@@ -1,6 +1,10 @@
-OpenAWE - A reimplementation of Remedy's Alan Wake Engine
-Copyright (c) 2021 by the following:
+DuMalEngine - Open Implementation of the Alan Wake Engine with Three.js Web Integration
+Based on OpenAWE (https://github.com/OpenAWE-Project/OpenAWE)
 
+DuMalEngine Maintainers:
+Cassio Marques Campos (cassiomc1)
+
+Original OpenAWE Developers (Copyright (c) 2021):
 Maintainers:
 Patrick Dworski (Nostritius) <nostritius@googlemail.com>
 

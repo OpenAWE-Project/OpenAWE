@@ -1,0 +1,41 @@
+{
+  "name": "dumalengine",
+  "version": "0.2.0",
+  "description": "DuMalEngine Unified v0.2.0 — Three.js 3D Action-Horror & Open-World Engine SDK unifying OpenAWE/Northlight, DuMal Cinematic Weather Graphics, BloodFX + Day 136 Fluid Gore, REDox Zero-GC Survival State, Character-Clips Analytic IK + OpenResident Collision, OpenRW Infected AI/Pickups, Colab H100 Path-Tracing & MCP",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "main": "./dist-lib/dumalengine.umd.cjs",
+  "module": "./dist-lib/dumalengine.js",
+  "types": "./dist-lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist-lib/index.d.ts",
+      "import": "./dist-lib/dumalengine.js",
+      "require": "./dist-lib/dumalengine.umd.cjs"
+    }
+  },
+  "files": [
+    "dist-lib"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:lib": "tsc -p tsconfig.lib.json && vite build --config vite.lib.config.ts",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "peerDependencies": {
+    "three": ">=0.160.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.174.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.9"
+  }
+}
