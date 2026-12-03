@@ -3,6 +3,8 @@
 [![Build & Test DuMalEngine](https://github.com/cassiomc1/DuMalEngine/actions/workflows/main.yml/badge.svg)](https://github.com/cassiomc1/DuMalEngine/actions/workflows/main.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
+![DuMalEngine hero banner: moonlit pine forest at night with the titles DUMAL ENGINE, Unified 2D + 3D Action-Horror Engine, and the stack tags C++20, Three.js, Web SDK, MCP / AI](screenshots/dumalengine-hero.png)
+
 **DuMalEngine v0.2.0** unifies **six specialized 3D game & graphics engines** into a single cohesive hybrid architecture — combining a **Three.js / TypeScript Web SDK & Interactive 3D Studio (`web/`)**, a **Native C++20 / Northlight Core & Asset Pipeline (`src/`, `tools/`)**, a **Google Colab NVIDIA H100 Path-Tracing Backend (`colab-renderer/`)**, and a **Model Context Protocol (MCP) Server (`mcp-server/`)** for live AI agent control.
 
 ---
