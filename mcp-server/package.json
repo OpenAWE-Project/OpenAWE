@@ -1,6 +1,6 @@
 {
   "name": "dumalengine-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Model Context Protocol (MCP) Server for DuMalEngine — lets AI agents directly control Three.js scenes, inspect Remedy assets, and render on Google Colab NVIDIA H100",
   "type": "module",
   "license": "GPL-3.0-or-later",

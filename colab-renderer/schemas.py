@@ -83,8 +83,8 @@ class RemoteSceneSnapshot(BaseModel):
     camera: CameraState = Field(default_factory=CameraState)
     atmosphere: AtmosphereState = Field(default_factory=AtmosphereState)
     flashlight: FlashlightState = Field(default_factory=FlashlightState)
-    objects: list[RemoteSceneObject] = Field(default_factory=list)
-    lights: list[RemoteSceneLight] = Field(default_factory=list)
+    objects: list[RemoteSceneObject] = Field(default_factory=list, max_length=2000)
+    lights: list[RemoteSceneLight] = Field(default_factory=list, max_length=2000)
     extra: dict[str, Any] = Field(default_factory=dict)
 
 

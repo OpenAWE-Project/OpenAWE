@@ -111,7 +111,6 @@ export function buildDemoWorld(world: EntityWorld): void {
 
   const porchLight = new THREE.PointLight('#ff9b44', 18, 22, 1.6);
   porchLight.position.set(0, 2.4, 2.9);
-  porchLight.castShadow = true;
   cabinGroup.add(porchLight);
 
   const cabinPos = new THREE.Vector3(-4.5, terrainHeight(-4.5, -5.5), -5.5);

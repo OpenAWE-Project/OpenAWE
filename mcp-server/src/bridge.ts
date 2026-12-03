@@ -9,6 +9,33 @@ interface PendingCommand {
   timer: NodeJS.Timeout;
 }
 
+const AUTH_TIMEOUT_MS = 5000;
+const DEFAULT_STUDIO_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:*',
+  'http://127.0.0.1:*',
+];
+
+function isAllowedOrigin(origin: string): boolean {
+  const configured = (process.env.DUMAL_STUDIO_ORIGINS ?? '')
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  const allowlist = configured.length > 0 ? configured : DEFAULT_STUDIO_ORIGINS;
+  const candidate = origin.toLowerCase();
+  return allowlist.some((entry) =>
+    entry.endsWith('*') ? candidate.startsWith(entry.slice(0, -1)) : candidate === entry
+  );
+}
+
+function tokenMatches(provided: string | null, expected: string): boolean {
+  if (!provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 /**
  * Local WebSocket + HTTP Bridge that links the MCP Server directly to
  * a running DuMalEngine Studio (Three.js) browser tab.
@@ -16,6 +43,7 @@ interface PendingCommand {
 export class StudioBridgeServer {
   private readonly store: DuMalSceneStore;
   private readonly port: number;
+  private readonly token = crypto.randomBytes(24).toString('hex');
   private server: http.Server | null = null;
   private wss: WebSocketServer | null = null;
   private studioSocket: WebSocket | null = null;
@@ -32,6 +60,10 @@ export class StudioBridgeServer {
 
   getPort(): number {
     return this.port;
+  }
+
+  getBridgeToken(): string {
+    return this.token;
   }
 
   async start(): Promise<void> {
@@ -55,11 +87,46 @@ export class StudioBridgeServer {
     });
 
     this.wss = new WebSocketServer({ server: this.server, path: '/ws/studio' });
-    this.wss.on('connection', (ws) => {
-      this.studioSocket = ws;
-      console.error('[DuMalEngine MCP] Three.js Studio connected on live bridge');
+    this.wss.on('connection', (ws, req) => {
+      const origin = req.headers.origin;
+      if (origin && !isAllowedOrigin(origin)) {
+        ws.close(4403, 'Origin not allowed');
+        return;
+      }
+
+      ws.on('error', (err) => {
+        console.error('[DuMalEngine MCP] Studio bridge socket error:', err.message);
+      });
+
+      const queryToken = new URL(req.url ?? '', 'http://127.0.0.1').searchParams.get('token');
+      let authenticated = tokenMatches(queryToken, this.token);
+      let authTimer: NodeJS.Timeout | null = null;
+      if (authenticated) {
+        this.adoptStudio(ws);
+      } else {
+        authTimer = setTimeout(() => ws.close(4401, 'Studio bridge token required'), AUTH_TIMEOUT_MS);
+      }
 
       ws.on('message', (raw) => {
+        if (!authenticated) {
+          let provided: unknown = null;
+          try {
+            const first = JSON.parse(raw.toString('utf-8')) as { type?: string; token?: unknown };
+            if (first.type === 'auth') provided = first.token;
+          } catch {
+            provided = null;
+          }
+          if (typeof provided !== 'string' || !tokenMatches(provided, this.token)) {
+            ws.close(4401, 'Studio bridge token required');
+            return;
+          }
+          authenticated = true;
+          clearTimeout(authTimer!);
+          authTimer = null;
+          this.adoptStudio(ws);
+          return;
+        }
+
         try {
           const msg = JSON.parse(raw.toString('utf-8')) as {
             type?: string;
@@ -92,9 +159,11 @@ export class StudioBridgeServer {
       });
 
       ws.on('close', () => {
+        if (authTimer) clearTimeout(authTimer);
         if (this.studioSocket === ws) {
           this.studioSocket = null;
           console.error('[DuMalEngine MCP] Three.js Studio disconnected');
+          this.rejectPending(new Error('Studio disconnected before responding'));
         }
       });
     });
@@ -112,9 +181,23 @@ export class StudioBridgeServer {
         const addr = this.server!.address();
         const actualPort = typeof addr === 'object' && addr ? addr.port : this.port;
         console.error(`[DuMalEngine MCP] Studio WebSocket bridge listening on ws://127.0.0.1:${actualPort}/ws/studio`);
+        console.error(`[DuMalEngine MCP] Studio bridge token: ${this.token} (open the Studio with ?bridgeToken=${this.token})`);
         resolve();
       });
     });
+  }
+
+  private adoptStudio(ws: WebSocket): void {
+    this.studioSocket = ws;
+    console.error('[DuMalEngine MCP] Three.js Studio connected on live bridge');
+  }
+
+  private rejectPending(err: Error): void {
+    for (const [, entry] of this.pending) {
+      clearTimeout(entry.timer);
+      entry.reject(err);
+    }
+    this.pending.clear();
   }
 
   getBoundPort(): number {
@@ -140,11 +223,7 @@ export class StudioBridgeServer {
   }
 
   async stop(): Promise<void> {
-    for (const [, entry] of this.pending) {
-      clearTimeout(entry.timer);
-      entry.reject(new Error('Bridge shutting down'));
-    }
-    this.pending.clear();
+    this.rejectPending(new Error('Bridge shutting down'));
     if (this.studioSocket) {
       this.studioSocket.close();
       this.studioSocket = null;

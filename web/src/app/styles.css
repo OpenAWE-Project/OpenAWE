@@ -475,3 +475,82 @@ input[type='range'] {
     bottom: 52px;
   }
 }
+
+/* 2D mode touch controls (Game2D overlay lives inside #viewport) */
+#viewport {
+  position: relative;
+}
+
+#viewport canvas {
+  touch-action: none;
+}
+
+.dumal-touch-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  touch-action: none;
+}
+
+.dumal-touch-btn {
+  position: absolute;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.dumal-touch-btn.active {
+  background: rgba(56, 189, 248, 0.5);
+}
+
+.dumal-joystick {
+  position: fixed;
+  display: none;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+  z-index: 30;
+}
+
+.dumal-joystick.active {
+  display: block;
+}
+
+.dumal-joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+@media (pointer: coarse) {
+  .dumal-touch-btn {
+    display: flex;
+  }
+}
+
+/* Visually hidden live region announcing 2D game status to screen readers. */
+.dumal-sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

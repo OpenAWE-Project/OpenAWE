@@ -13,6 +13,7 @@ web/dist-lib/
 web/coverage/
 mcp-server/node_modules/
 mcp-server/dist/
+dumal-output/
 colab-renderer/__pycache__/
 colab-renderer/tests/__pycache__/
 *.pyc

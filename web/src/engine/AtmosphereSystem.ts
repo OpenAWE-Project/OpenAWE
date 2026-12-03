@@ -202,9 +202,11 @@ export class AtmosphereSystem {
   readonly fog: THREE.FogExp2;
 
   private readonly skyMaterial: THREE.ShaderMaterial;
+  private readonly scene: THREE.Scene;
   private state: AmbiancePreset;
 
   constructor(scene: THREE.Scene, presetId: keyof typeof AMBIANCE_PRESETS = 'bright_falls_dusk') {
+    this.scene = scene;
     this.state = { ...(AMBIANCE_PRESETS[presetId] ?? AMBIANCE_PRESETS.bright_falls_dusk) };
 
     this.skyMaterial = new THREE.ShaderMaterial({
@@ -322,6 +324,11 @@ export class AtmosphereSystem {
   }
 
   dispose(): void {
+    this.scene.remove(this.skyMesh, this.sunLight, this.sunLight.target, this.hemiLight);
+    if (this.scene.fog === this.fog) this.scene.fog = null;
+    this.sunLight.shadow.dispose();
+    this.sunLight.dispose();
+    this.hemiLight.dispose();
     this.skyMesh.geometry.dispose();
     this.skyMaterial.dispose();
   }

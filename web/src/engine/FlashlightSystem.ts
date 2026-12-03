@@ -77,6 +77,9 @@ export class FlashlightSystem {
   }
 
   dispose(): void {
+    this.light.shadow.dispose();
     this.light.dispose();
+    this.light.removeFromParent();
+    this.target.removeFromParent();
   }
 }

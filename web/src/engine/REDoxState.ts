@@ -101,6 +101,7 @@ export class REDoxStateBuffer {
   }
 
   fromSnapshot(snap: REDoxSnapshot): void {
+    this.reset();
     for (let i = 0; i < Math.min(this.f32.length, snap.f32.length); i++) {
       this.f32[i] = snap.f32[i];
     }

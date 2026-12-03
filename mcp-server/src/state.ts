@@ -370,16 +370,46 @@ export class DuMalSceneStore {
   }
 }
 
+const ASSET_ROOT = path.resolve(process.env.DUMAL_ASSET_ROOT ?? process.cwd());
+const MAX_ASSET_BYTES = 32 * 1024 * 1024;
+const ASSET_HEADER_BYTES = 64 * 1024;
+
+function resolveAssetPath(filePath: string): string {
+  const resolved = path.resolve(ASSET_ROOT, filePath);
+  if (resolved !== ASSET_ROOT && !resolved.startsWith(ASSET_ROOT + path.sep)) {
+    throw new Error(`Asset path must stay inside the allowlisted root (${ASSET_ROOT})`);
+  }
+  return resolved;
+}
+
+function readAssetHeader(filePath: string, size: number): Buffer {
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const buf = Buffer.alloc(Math.min(size, ASSET_HEADER_BYTES));
+    const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
+    return buf.subarray(0, bytesRead);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 /**
  * Inspects local Remedy .binmsh / .binfbx or .tex binary headers so agents can analyze
  * game assets directly without opening a GUI.
  */
 export function inspectBinaryAsset(filePath: string): Record<string, unknown> {
-  const resolved = path.resolve(filePath);
+  const resolved = resolveAssetPath(filePath);
   if (!fs.existsSync(resolved)) {
     throw new Error(`File not found: ${resolved}`);
   }
-  const buf = fs.readFileSync(resolved);
+  const stat = fs.statSync(resolved);
+  if (!stat.isFile()) {
+    throw new Error(`Not a regular file: ${resolved}`);
+  }
+  if (stat.size > MAX_ASSET_BYTES) {
+    throw new Error(`File too large to inspect (${stat.size} bytes; limit ${MAX_ASSET_BYTES})`);
+  }
+  const buf = readAssetHeader(resolved, stat.size);
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const ext = path.extname(resolved).toLowerCase();
 
@@ -393,7 +423,7 @@ export function inspectBinaryAsset(filePath: string): Record<string, unknown> {
     return {
       path: resolved,
       format: 'BINMSH',
-      fileSizeBytes: buf.byteLength,
+      fileSizeBytes: stat.size,
       version,
       supportedVersion: version === 19 || version === 20 || version === 21,
       vertexBufferSize,
@@ -426,7 +456,7 @@ export function inspectBinaryAsset(filePath: string): Record<string, unknown> {
     return {
       path: resolved,
       format: 'TEX',
-      fileSizeBytes: buf.byteLength,
+      fileSizeBytes: stat.size,
       textureType: typeNames[rawType] ?? `Unknown(${rawType})`,
       pixelFormat: fmtNames[rawFormat] ?? `Unknown(${rawFormat})`,
       width,
@@ -439,6 +469,6 @@ export function inspectBinaryAsset(filePath: string): Record<string, unknown> {
   return {
     path: resolved,
     format: ext.replace('.', '').toUpperCase() || 'BINARY',
-    fileSizeBytes: buf.byteLength,
+    fileSizeBytes: stat.size,
   };
 }

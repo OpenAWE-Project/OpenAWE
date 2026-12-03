@@ -911,7 +911,6 @@ export class ImpactFXSystem {
     }
     if (dirty) {
       this.geo.attributes.position.needsUpdate = true;
-      this.geo.attributes.color.needsUpdate = true;
     }
 
     // Integrate velocity-stretched 3D glossy arterial blood streaks

@@ -16,10 +16,10 @@ export interface ClassicCameraZone {
 }
 
 export const CLASSIC_CAMERA_ZONES: ClassicCameraZone[] = [
-  { name: 'Lanterna Baixa', offset: [3.4, 1.35, 4.2], fov: 50, dutch: -0.055 },
-  { name: 'Ângulo de Segurança', offset: [-5.6, 4.4, -3.2], fov: 46, dutch: 0.035 },
-  { name: 'Silhueta dos Faróis', offset: [4.8, 1.95, -5.8], fov: 48, dutch: 0.045 },
-  { name: 'Lateral Cinematográfica', offset: [-4.9, 2.2, 3.6], fov: 52, dutch: -0.04 },
+  { name: 'Low Headlight Beam', offset: [3.4, 1.35, 4.2], fov: 50, dutch: -0.055 },
+  { name: 'Safety Angle', offset: [-5.6, 4.4, -3.2], fov: 46, dutch: 0.035 },
+  { name: 'Headlight Silhouette', offset: [4.8, 1.95, -5.8], fov: 48, dutch: 0.045 },
+  { name: 'Cinematic Side', offset: [-4.9, 2.2, 3.6], fov: 52, dutch: -0.04 },
 ];
 
 export interface OBBCollider2D {

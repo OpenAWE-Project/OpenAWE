@@ -334,7 +334,7 @@ export class ColabH100Adapter {
     }
     const data = (await res.json()) as ColabHealthInfo;
     this.lastHealth = data;
-    this.emitStatus(`Conectado: ${data.gpuName}${data.isH100 ? ' (H100)' : ''}`);
+    this.emitStatus(`Connected: ${data.gpuName}${data.isH100 ? ' (H100)' : ''}`);
     return data;
   }
 
@@ -399,10 +399,10 @@ export class ColabH100Adapter {
     this.ws = ws;
 
     ws.addEventListener('open', () => {
-      this.emitStatus('Live Stream H100 ativo');
+      this.emitStatus('H100 live stream active');
       this.inFlight = false;
       this.sendStreamFrame(settings);
-      this.streamTimer = window.setInterval(() => {
+      this.streamTimer = globalThis.setInterval(() => {
         this.sendStreamFrame(settings);
       }, this.streamIntervalMs);
     });
@@ -425,7 +425,7 @@ export class ColabH100Adapter {
           });
         } else if (msg.type === 'error') {
           this.inFlight = false;
-          this.emitStatus(`Erro H100 Stream: ${msg.message}`, true);
+          this.emitStatus(`H100 stream error: ${msg.message}`, true);
         }
       } catch {
         this.inFlight = false;
@@ -433,13 +433,15 @@ export class ColabH100Adapter {
     });
 
     ws.addEventListener('error', () => {
-      this.emitStatus('Falha na conexão WebSocket com o Colab H100', true);
+      this.emitStatus('WebSocket connection to Colab H100 failed', true);
     });
 
     ws.addEventListener('close', () => {
+      if (this.ws !== ws) return;
       this.cleanupStreamTimer();
-      if (this.ws === ws) this.ws = null;
-      this.emitStatus('Live Stream H100 encerrado');
+      this.ws = null;
+      this.inFlight = false;
+      this.emitStatus('H100 live stream closed');
     });
   }
 
@@ -478,13 +480,13 @@ export class ColabH100Adapter {
 
   private ensureConfigured(): void {
     if (!this.baseUrl) {
-      throw new Error('Configure a URL do servidor Colab H100 primeiro');
+      throw new Error('Configure the Colab H100 server URL first');
     }
   }
 
   private cleanupStreamTimer(): void {
     if (this.streamTimer !== null) {
-      window.clearInterval(this.streamTimer);
+      globalThis.clearInterval(this.streamTimer);
       this.streamTimer = null;
     }
   }

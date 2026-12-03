@@ -3,6 +3,7 @@ import { DuMalEngine } from '../engine/DuMalEngine';
 import { ColabH100Adapter } from '../engine/adapters/ColabH100Adapter';
 import { AgentBridgeClient } from '../engine/adapters/AgentBridgeClient';
 import { StudioHUD } from './StudioHUD';
+import { Route66NightRun } from '../samples/Route66NightRun';
 
 const viewport = document.getElementById('viewport');
 const hudRoot = document.getElementById('hud');
@@ -24,6 +25,37 @@ agentBridge.connect();
 
 const hud = new StudioHUD(engine, hudRoot, colabAdapter, agentBridge);
 engine.start();
+
+// 2D/3D mode switch: both modes share one WebGL context on the same canvas.
+let game2d: Route66NightRun | null = null;
+(window as unknown as { duMalGame2D?: Route66NightRun | null }).duMalGame2D = null;
+hud.onModeChange = (mode) => {
+  if (mode === '2d' && !game2d) {
+    engine.stop();
+    game2d = new Route66NightRun(engine.renderer);
+    game2d.onStats((stats) => hud.updateTelemetry(stats));
+    game2d.start();
+    hud.notify('Route 66 — Night Run (2D sample). A/D move, Space jump, R restart.');
+  } else if (mode === '3d' && game2d) {
+    game2d.stop();
+    game2d.dispose();
+    game2d = null;
+    engine.resize();
+    engine.start();
+  }
+  (window as unknown as { duMalGame2D?: Route66NightRun | null }).duMalGame2D = game2d;
+  hud.setMode(mode);
+};
+
+// Agent commands arriving through the MCP bridge use the same switch as the HUD button.
+agentBridge.attachStudio({
+  getMode: () => (game2d ? '2d' : '3d'),
+  setMode: (mode) => {
+    hud.setMode(mode);
+    hud.onModeChange?.(mode);
+  },
+  getGame2D: () => game2d,
+});
 
 // Drag-and-drop file import (.glb, .gltf, .binmsh, .binfbx, .tex, .dds)
 let dragDepth = 0;

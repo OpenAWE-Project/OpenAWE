@@ -38,6 +38,12 @@ export const ENEMY_FSM = {
 
 export type EnemyFSMState = (typeof ENEMY_FSM)[keyof typeof ENEMY_FSM];
 
+/** Body hit spheres (center height, radius) below the head sphere. */
+const BODY_SPHERES: readonly (readonly [number, number])[] = [
+  [1.15, 0.42],
+  [0.6, 0.38],
+];
+
 export interface RiggedCharacterTemplate {
   scene: THREE.Object3D;
   clips: Record<string, THREE.AnimationClip | undefined>;
@@ -91,9 +97,19 @@ export interface NightmareEnemySlot {
   speed: number;
 }
 
+/** Anything that yields numbers in [0, 1): a bare function or a `createPrng()` result. */
+export type PrngSource = (() => number) | { next(): number };
+
+function toRandomSource(source: PrngSource | undefined): () => number {
+  if (!source) return Math.random;
+  return typeof source === 'function' ? source : () => source.next();
+}
+
 export interface NightmareEnemyManagerOptions {
   maxEnemies?: number;
   getTemplate?: () => RiggedCharacterTemplate | null;
+  /** Random source for spawn placement, patrol targets and roadkill impulses; defaults to `Math.random`. */
+  rng?: PrngSource;
 }
 
 export class NightmareEnemyManager {
@@ -105,8 +121,7 @@ export class NightmareEnemyManager {
   kills = 0;
 
   private getTemplate: () => RiggedCharacterTemplate | null;
-  private readonly eyeGeo = new THREE.SphereGeometry(0.024, 6, 6);
-  private readonly eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2b22 });
+  private rng: () => number;
 
   // Zero-GC scratch vectors/quaternions
   private readonly _v1 = new THREE.Vector3();
@@ -125,9 +140,11 @@ export class NightmareEnemyManager {
     if (typeof optionsOrProvider === 'function') {
       this.maxEnemies = 1;
       this.getTemplate = optionsOrProvider;
+      this.rng = Math.random;
     } else {
       this.maxEnemies = optionsOrProvider.maxEnemies ?? 1;
       this.getTemplate = optionsOrProvider.getTemplate ?? (() => null);
+      this.rng = toRandomSource(optionsOrProvider.rng);
     }
   }
 
@@ -195,7 +212,7 @@ export class NightmareEnemyManager {
       const ang = (si / 6) * Math.PI * 2;
       const shred = new THREE.Mesh(shredGeo, fleshMat);
       shred.position.set(Math.cos(ang) * 0.056, 0.036, Math.sin(ang) * 0.056);
-      shred.rotation.set((Math.random() - 0.5) * 0.55, ang, (Math.random() - 0.5) * 0.55);
+      shred.rotation.set((this.rng() - 0.5) * 0.55, ang, (this.rng() - 0.5) * 0.55);
       neckStump.add(shred);
     }
     neckStump.visible = false;
@@ -248,7 +265,7 @@ export class NightmareEnemyManager {
       headExploded: false,
       neckFountainTimer: 0,
       neckFountainAccum: 0,
-      groanCool: 3 + Math.random() * 5,
+      groanCool: 3 + this.rng() * 5,
       bleedTimer: 0,
       deathFall: 0,
       roadkill: false,
@@ -272,8 +289,8 @@ export class NightmareEnemyManager {
       this.enemies.push(slot);
     }
 
-    const angle = focusYaw + (Math.random() - 0.5) * 0.45;
-    const dist = 16 + Math.random() * 6;
+    const angle = focusYaw + (this.rng() - 0.5) * 0.45;
+    const dist = 16 + this.rng() * 6;
     const sx = focusPos.x - Math.sin(angle) * dist;
     const sz = focusPos.z - Math.cos(angle) * dist;
 
@@ -283,8 +300,8 @@ export class NightmareEnemyManager {
     slot.bloodUniform.value = 0.08;
     slot.bleedTimer = 0;
     slot.pos.set(sx, 0, sz);
-    slot.yaw = Math.random() * Math.PI * 2;
-    slot.patrolTarget.set(sx + (Math.random() - 0.5) * 18, 0, sz + (Math.random() - 0.5) * 18);
+    slot.yaw = this.rng() * Math.PI * 2;
+    slot.patrolTarget.set(sx + (this.rng() - 0.5) * 18, 0, sz + (this.rng() - 0.5) * 18);
     slot.stateTimer = 0;
     slot.attackCool = 0.8;
     slot.attackHitDone = false;
@@ -350,34 +367,33 @@ export class NightmareEnemyManager {
     maxDist = 90,
     callbacks: EnemyCallbacks = {}
   ): { dist: number; point: THREE.Vector3; headshot: boolean; killed: boolean } | null {
+    const d = dir.lengthSq() === 1 ? dir : this._v4.copy(dir).normalize();
     let best: { enemy: NightmareEnemySlot; dist: number; headshot: boolean } | null = null;
     for (const e of this.enemies) {
       if (!e.active || e.state === ENEMY_FSM.DEAD) continue;
-      const headHit = this._raySphere(origin, dir, e.pos.x, 1.56, e.pos.z, 0.26, maxDist);
-      if (headHit !== null && (!best || headHit < best.dist)) {
-        best = { enemy: e, dist: headHit, headshot: true };
-      }
-      for (const [cy, cr] of [
-        [1.15, 0.42],
-        [0.6, 0.38],
-      ]) {
-        const bodyHit = this._raySphere(origin, dir, e.pos.x, cy, e.pos.z, cr, maxDist);
-        if (bodyHit !== null && (!best || bodyHit < best.dist)) {
-          best = { enemy: e, dist: bodyHit, headshot: false };
+      const headHit = this._raySphere(origin, d, e.pos.x, 1.56, e.pos.z, 0.26, maxDist);
+      let hit = headHit;
+      if (hit === null) {
+        for (const [cy, cr] of BODY_SPHERES) {
+          const bodyHit = this._raySphere(origin, d, e.pos.x, cy, e.pos.z, cr, maxDist);
+          if (bodyHit !== null && (hit === null || bodyHit < hit)) hit = bodyHit;
         }
+      }
+      if (hit !== null && (!best || hit < best.dist)) {
+        best = { enemy: e, dist: hit, headshot: headHit !== null };
       }
     }
     if (!best) return null;
 
-    const hitPt = origin.clone().addScaledVector(dir, best.dist);
+    const hitPt = origin.clone().addScaledVector(d, best.dist);
     const e = best.enemy;
     const dmg = best.headshot ? 120 : 38;
     e.hp -= dmg;
     e.bloodUniform.value = Math.min(1.0, e.bloodUniform.value + (best.headshot ? 0.72 : 0.38));
-    this.impactFx.spawnBloodBurst(hitPt, dir, { headshot: best.headshot, heavy: e.hp <= 0 });
+    this.impactFx.spawnBloodBurst(hitPt, d, { headshot: best.headshot, heavy: e.hp <= 0 });
 
-    e.pos.x += dir.x * (best.headshot ? 0.35 : 0.18);
-    e.pos.z += dir.z * (best.headshot ? 0.35 : 0.18);
+    e.pos.x += d.x * (best.headshot ? 0.35 : 0.18);
+    e.pos.z += d.z * (best.headshot ? 0.35 : 0.18);
 
     if (e.hp <= 0) {
       this._killEnemy(e, best.headshot, callbacks);
@@ -548,29 +564,29 @@ export class NightmareEnemyManager {
 
       // Vehicle roadkill impact -> ballistic hood launch + ragdoll tumble
       if (e.state !== ENEMY_FSM.DEAD && Math.abs(carSpeed) > 3.2) {
-        const dCar = Math.hypot(carPos.x - e.pos.x, carPos.z - e.pos.z);
-        if (dCar < Math.max(carHalfWid, carHalfLen) + 0.42) {
+        const fwdSign = Math.sign(carSpeed) || 1;
+        const cfx = -Math.sin(carYaw) * fwdSign;
+        const cfz = -Math.cos(carYaw) * fwdSign;
+        const crx = Math.cos(carYaw);
+        const crz = -Math.sin(carYaw);
+        const relSide = (e.pos.x - carPos.x) * crx + (e.pos.z - carPos.z) * crz;
+        const relFwd = (e.pos.x - carPos.x) * cfx * fwdSign + (e.pos.z - carPos.z) * cfz * fwdSign;
+        if (Math.abs(relFwd) <= carHalfLen + 0.42 && Math.abs(relSide) <= carHalfWid + 0.42) {
           const speedMag = Math.abs(carSpeed);
-          const fwdSign = Math.sign(carSpeed) || 1;
-          const cfx = -Math.sin(carYaw) * fwdSign;
-          const cfz = -Math.cos(carYaw) * fwdSign;
-          const crx = Math.cos(carYaw);
-          const crz = -Math.sin(carYaw);
-          const relSide = (e.pos.x - carPos.x) * crx + (e.pos.z - carPos.z) * crz;
-          const sidePush = (relSide >= 0 ? 1 : -1) * (1.8 + Math.random() * 2.2);
+          const sidePush = (relSide >= 0 ? 1 : -1) * (1.8 + this.rng() * 2.2);
 
           e.roadkill = true;
           e.rkHeight = 0.65;
           e.rkBounces = 0;
           e.rkRotX = -0.35;
-          e.rkRotZ = (Math.random() - 0.5) * 0.5;
+          e.rkRotZ = (this.rng() - 0.5) * 0.5;
           const launchFwd = speedMag * 1.15 + 4.2;
           const launchUp = clamp(speedMag * 0.44 + 3.4, 3.8, 9.8);
           e.rkVel.set(cfx * launchFwd + crx * sidePush, launchUp, cfz * launchFwd + crz * sidePush);
           e.rkSpin.set(
-            (Math.random() > 0.35 ? 1 : -1) * (7.5 + speedMag * 0.38),
-            (Math.random() - 0.5) * 6.5,
-            (relSide >= 0 ? -1 : 1) * (4.5 + Math.random() * 4.5)
+            (this.rng() > 0.35 ? 1 : -1) * (7.5 + speedMag * 0.38),
+            (this.rng() - 0.5) * 6.5,
+            (relSide >= 0 ? -1 : 1) * (4.5 + this.rng() * 4.5)
           );
 
           this._v1.set(e.pos.x, 1.05, e.pos.z);
@@ -602,7 +618,7 @@ export class NightmareEnemyManager {
               this._v1.set(e.pos.x, 0.25, e.pos.z);
               this._v2.set(e.rkVel.x, 0.2, e.rkVel.z).normalize();
               this.impactFx.spawnBloodBurst(this._v1, this._v2, { heavy: false });
-              this.impactFx.spawnBloodPool(e.pos.x, e.pos.z, 1.15 + Math.random() * 0.5, 5.5, skidYaw, 1.85);
+              this.impactFx.spawnBloodPool(e.pos.x, e.pos.z, 1.15 + this.rng() * 0.5, 5.5, skidYaw, 1.85);
             } else {
               e.rkVel.y = 0;
               const skidDrag = Math.exp(-dt * 6.5);
@@ -706,7 +722,7 @@ export class NightmareEnemyManager {
         } else {
           e.state = ENEMY_FSM.CHASE;
           if (e.groanCool <= 0 && distToTarget < 22) {
-            e.groanCool = 5 + Math.random() * 5;
+            e.groanCool = 5 + this.rng() * 5;
             callbacks.onGroan?.(distToTarget);
           }
         }
@@ -722,7 +738,7 @@ export class NightmareEnemyManager {
         const dz = e.patrolTarget.z - e.pos.z;
         const pDist = Math.hypot(dx, dz);
         if (pDist < 2.2) {
-          e.patrolTarget.set(e.pos.x + (Math.random() - 0.5) * 20, 0, e.pos.z + (Math.random() - 0.5) * 20);
+          e.patrolTarget.set(e.pos.x + (this.rng() - 0.5) * 20, 0, e.pos.z + (this.rng() - 0.5) * 20);
         } else if (pDist > 0.35) {
           desiredYaw = Math.atan2(-dx, -dz);
         }
@@ -789,11 +805,11 @@ export class NightmareEnemyManager {
       if (e.hp < 95) {
         e.bleedTimer -= dt;
         if (e.bleedTimer <= 0) {
-          e.bleedTimer = 0.42 + Math.random() * 0.45;
+          e.bleedTimer = 0.42 + this.rng() * 0.45;
           this.impactFx.spawnBloodPool(
-            e.pos.x + (Math.random() - 0.5) * 0.35,
-            e.pos.z + (Math.random() - 0.5) * 0.35,
-            0.34 + Math.random() * 0.32,
+            e.pos.x + (this.rng() - 0.5) * 0.35,
+            e.pos.z + (this.rng() - 0.5) * 0.35,
+            0.34 + this.rng() * 0.32,
             6.0
           );
         }
@@ -842,6 +858,13 @@ export class NightmareEnemyManager {
   dispose(): void {
     for (const e of this.enemies) {
       e.mixer.stopAllAction();
+      e.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.geometry) m.geometry.dispose();
+        if (!m.material) return;
+        if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
+        else m.material.dispose();
+      });
       this.scene.remove(e.root);
       this.scene.remove(e.neckStump);
       e.neckStump.traverse((o) => {
@@ -853,8 +876,7 @@ export class NightmareEnemyManager {
         }
       });
     }
-    this.eyeGeo.dispose();
-    this.eyeMat.dispose();
+    this.enemies.length = 0;
   }
 }
 
@@ -864,9 +886,9 @@ export class NightmareEnemyManager {
 export type PickupKind = 'ammo' | 'medkit' | 'fuel';
 
 export const PICKUP_STYLES: Record<PickupKind, { color: number; emissive: number; label: string }> = {
-  ammo: { color: 0xf59e0b, emissive: 0xb45309, label: '+18 Munições .45 ACP' },
-  medkit: { color: 0x10b981, emissive: 0x047857, label: 'Kit Médico (+45% Saúde)' },
-  fuel: { color: 0xef4444, emissive: 0x991b1b, label: 'Galão de Gasolina (+35%)' },
+  ammo: { color: 0xf59e0b, emissive: 0xb45309, label: '+18 .45 ACP Rounds' },
+  medkit: { color: 0x10b981, emissive: 0x047857, label: 'Medkit (+45% Health)' },
+  fuel: { color: 0xef4444, emissive: 0x991b1b, label: 'Gas Can (+35%)' },
 };
 
 export interface PickupItem {
@@ -1055,6 +1077,13 @@ export class PickupManager {
         onCollect?.(it.kind, PICKUP_STYLES[it.kind].label);
       }
     }
+  }
+
+  /** Removes every live pickup and forgets the visited zones so a new journey seeds the route again. */
+  reset(): void {
+    for (const it of this.items) this._removeItem(it);
+    this.items.length = 0;
+    this.spawnedZones.clear();
   }
 
   private _removeItem(it: PickupItem): void {

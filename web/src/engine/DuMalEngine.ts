@@ -288,8 +288,10 @@ export class DuMalEngine {
 
   private rebuildBoundsHelpers(): void {
     while (this.boundsGroup.children.length > 0) {
-      const child = this.boundsGroup.children[0];
+      const child = this.boundsGroup.children[0] as THREE.LineSegments;
       this.boundsGroup.remove(child);
+      child.geometry.dispose();
+      (child.material as THREE.Material).dispose();
     }
     if (!this.showBounds) return;
 
@@ -303,7 +305,8 @@ export class DuMalEngine {
     }
   }
 
-  private notifyWorldChanged(): void {
+  /** Fires the `onWorldChanged` listeners; call after mutating `world` directly. */
+  notifyWorldChanged(): void {
     for (const listener of this.onWorldChangeListeners) {
       listener();
     }
@@ -317,21 +320,28 @@ export class DuMalEngine {
     this.lastTimestamp = now;
     const dt = Math.min(Math.max(rawDt, 0.0001), 0.1);
     this.elapsedTime += dt;
-    this.lastFrameMs = rawDt * 1000;
+    this.lastFrameMs = dt * 1000;
 
     this.cameraController.update(dt);
     this.flashlight.update(this.camera);
     this.atmosphere.update(this.elapsedTime, this.camera.position);
     this.world.update(dt, this.elapsedTime);
 
-    for (const mixer of this.mixers) {
+    for (let i = this.mixers.length - 1; i >= 0; i--) {
+      const mixer = this.mixers[i];
+      const root = mixer.getRoot() as THREE.Object3D;
+      if (root.parent === null) {
+        this.mixers.splice(i, 1);
+        mixer.stopAllAction();
+        continue;
+      }
       mixer.update(dt);
     }
 
     this.renderer.render(this.scene, this.camera);
 
     this.frameCounter++;
-    this.fpsAccumulator += rawDt;
+    this.fpsAccumulator += dt;
     if (this.fpsAccumulator >= 0.4) {
       this.currentFps = Math.round(this.frameCounter / this.fpsAccumulator);
       this.frameCounter = 0;

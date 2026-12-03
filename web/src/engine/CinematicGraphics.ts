@@ -687,6 +687,7 @@ export function createHarriesFlashlightRig(): HarriesFlashlightRig {
     flare,
     fill,
     setEnabled(on: boolean, rain = 0.25, aiming = 0): void {
+      spot.visible = on;
       spot.intensity = on ? 22 + aiming * 12 : 0;
       spot.angle = 0.36 - aiming * 0.09;
       cone.visible = on;
@@ -705,6 +706,9 @@ export function createHarriesFlashlightRig(): HarriesFlashlightRig {
       flareMat.dispose();
       coneGeo.dispose();
       coneMat.dispose();
+      spot.shadow.dispose();
+      spot.dispose();
+      fill.dispose();
     },
   };
 }
@@ -782,10 +786,9 @@ export function createWetTireSpray(scene: THREE.Scene, customTexture?: THREE.Tex
   function update(dt: number, state: WetTireSprayUpdateState): void {
     const { pos, yaw, halfWid, speedAbs, wetness, surface, braking, enabled } = state;
     points.visible = enabled && wetness > 0.15;
-    if (!points.visible) return;
 
     let dirty = false;
-    if (surface === 'asphalt' && speedAbs > 6.5) {
+    if (points.visible && surface === 'asphalt' && speedAbs > 6.5) {
       carry += dt * Math.min(64, (speedAbs - 6) * 2.4) * Math.max(0.35, wetness);
       while (carry >= 1) {
         carry -= 1;
@@ -1585,28 +1588,5 @@ export function createDuMalRuntimeBridge(opts: RuntimeBridgeOptions) {
     return { ...data, dataUrl };
   }
 
-  let mcpSocket: WebSocket | null = null;
-  function connectMCP(wsUrl = 'ws://127.0.0.1:4173/ws/studio'): WebSocket {
-    if (mcpSocket) mcpSocket.close();
-    mcpSocket = new WebSocket(wsUrl);
-    mcpSocket.addEventListener('open', () => {
-      mcpSocket?.send(JSON.stringify({ type: 'state_sync', snapshot: serializeForH100() }));
-    });
-    mcpSocket.addEventListener('message', (ev) => {
-      try {
-        const msg = JSON.parse(String(ev.data));
-        if (msg.action === 'get_scene_state') {
-          mcpSocket?.send(JSON.stringify({ type: 'response', id: msg.id, ok: true, result: { snapshot: serializeForH100() } }));
-        } else if (msg.action === 'set_render_mode' && msg.params?.preset) {
-          setPreset(msg.params.preset);
-          mcpSocket?.send(JSON.stringify({ type: 'response', id: msg.id, ok: true, result: { preset: msg.params.preset } }));
-        }
-      } catch {
-        // ignore malformed packets
-      }
-    });
-    return mcpSocket;
-  }
-
-  return { serializeForH100, renderOnColabH100, connectMCP, setPreset };
+  return { serializeForH100, renderOnColabH100, setPreset };
 }

@@ -5,6 +5,7 @@ import {
   RE_STATE,
   RE_TOKEN,
   getHealthCondition,
+  createPrng,
   CLASSIC_CAMERA_ZONES,
   indexSkeletonBones,
   solveTwoBoneIK,
@@ -228,6 +229,58 @@ describe('DuMalEngine v0.2.0 — Unified Subsystems', () => {
     expect(z.headExploded).toBe(true);
     expect(z.state).toBe(ENEMY_FSM.DEAD);
 
+    // Ray hits: head sphere wins over the overlapping torso sphere; direction may be unnormalized.
+    const rayScene = new THREE.Scene();
+    const rayFx = new ImpactFXSystem(rayScene);
+    const rayTpl = new THREE.Group();
+    rayTpl.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.7, 0.3), new THREE.MeshStandardMaterial()));
+    const rayEnemies = new NightmareEnemyManager(rayScene, rayFx, {
+      maxEnemies: 1,
+      getTemplate: () => ({ scene: rayTpl, clips: {} }),
+    });
+    rayEnemies.spawnNear(new THREE.Vector3(0, 0, -5), 0);
+    rayEnemies.enemies[0].pos.set(0, 0, -5);
+
+    const bodyHit = rayEnemies.hitTestRay(new THREE.Vector3(0, 0.9, 0), new THREE.Vector3(0, 0, -2));
+    expect(bodyHit?.headshot).toBe(false);
+    expect(bodyHit?.killed).toBe(false);
+    expect(bodyHit?.dist).toBeCloseTo(5 - Math.sqrt(0.42 ** 2 - 0.25 ** 2), 4);
+    expect(bodyHit?.point.z).toBeCloseTo(-bodyHit!.dist, 4);
+
+    const headHit = rayEnemies.hitTestRay(new THREE.Vector3(0, 1.5, 0), new THREE.Vector3(0, 0, -1));
+    expect(headHit?.headshot).toBe(true);
+    expect(headHit?.killed).toBe(true);
+    // The body shot knocked the enemy 0.18 m further along -z.
+    expect(headHit?.dist).toBeCloseTo(5.18 - Math.sqrt(0.26 ** 2 - 0.06 ** 2), 4);
+
+    // A seeded `rng` reproduces spawn placement and patrol targets across managers.
+    const seeded = (seed: number) => (): number => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    const seededOptions = (seed: number) => ({
+      maxEnemies: 1,
+      getTemplate: () => ({ scene: rayTpl, clips: {} }),
+      rng: seeded(seed),
+    });
+    const seededA = new NightmareEnemyManager(rayScene, rayFx, seededOptions(1337));
+    const seededB = new NightmareEnemyManager(rayScene, rayFx, seededOptions(1337));
+    seededA.spawnNear(new THREE.Vector3(3, 0, -4), 0.7);
+    seededB.spawnNear(new THREE.Vector3(3, 0, -4), 0.7);
+    expect(seededA.enemies[0].pos.equals(seededB.enemies[0].pos)).toBe(true);
+    expect(seededA.enemies[0].patrolTarget.equals(seededB.enemies[0].patrolTarget)).toBe(true);
+    // a `createPrng()` result is accepted directly, same draws as its `next` function
+    const prngFn = new NightmareEnemyManager(rayScene, rayFx, { ...seededOptions(0), rng: createPrng(2024).next });
+    const prngObj = new NightmareEnemyManager(rayScene, rayFx, { ...seededOptions(0), rng: createPrng(2024) });
+    prngFn.spawnNear(new THREE.Vector3(3, 0, -4), 0.7);
+    prngObj.spawnNear(new THREE.Vector3(3, 0, -4), 0.7);
+    expect(prngFn.enemies[0].pos.equals(prngObj.enemies[0].pos)).toBe(true);
+    seededA.dispose();
+    seededB.dispose();
+    prngFn.dispose();
+    prngObj.dispose();
+    rayFx.dispose();
+
     const pickups = new PickupManager(scene);
     pickups.spawnPickup('ammo', 0, 0);
     let collectedKind = '';
@@ -235,6 +288,17 @@ describe('DuMalEngine v0.2.0 — Unified Subsystems', () => {
       collectedKind = kind;
     });
     expect(collectedKind).toBe('ammo');
+
+    // `reset()` drops live items and the visited-zone memory so a wrapped journey seeds the route again.
+    pickups.ensureNearbyPickups(0, 0);
+    expect(pickups.spawnedZones.size).toBe(9);
+    expect(pickups.items.length).toBeGreaterThan(0);
+    pickups.reset();
+    expect(pickups.items).toHaveLength(0);
+    expect(pickups.spawnedZones.size).toBe(0);
+    expect(scene.children.filter((c) => c.name.startsWith('OpenRWPickup-'))).toHaveLength(0);
+    pickups.ensureNearbyPickups(0, 0);
+    expect(pickups.spawnedZones.size).toBe(9);
 
     const dbg = new OpenRWDebugOverlay(scene);
     expect(dbg.toggleColliders()).toBe(true);

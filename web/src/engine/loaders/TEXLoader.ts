@@ -259,7 +259,6 @@ export class TEXLoader {
 
     const texture = new THREE.DataTexture(rgba, width, height, THREE.RGBAFormat);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.flipY = true;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
     texture.needsUpdate = true;

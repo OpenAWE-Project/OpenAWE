@@ -31,6 +31,8 @@ try:
 except ImportError:  # pragma: no cover
     torch = None  # type: ignore
 
+RENDER_TIMEOUT_SECONDS = float(os.environ.get("DUMAL_RENDER_TIMEOUT_SECONDS", "300"))
+
 
 @dataclass
 class GPUInfo:
@@ -502,7 +504,11 @@ bpy.ops.render.render(write_still=True)
             with open(script_path, "w", encoding="utf-8") as f:
                 f.write(script)
 
-            subprocess.run([self.blender_bin, "--background", "--python", script_path], check=True)
+            subprocess.run(
+                [self.blender_bin, "--background", "--python", script_path],
+                check=True,
+                timeout=RENDER_TIMEOUT_SECONDS,
+            )
             with open(out_img, "rb") as f:
                 raw = f.read()
 

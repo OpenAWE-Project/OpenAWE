@@ -134,8 +134,9 @@ export function createBloodDecalTextures(): BloodDecalTextures {
       const bl = hAt(x - 1, y + 1), b = hAt(x, y + 1), br = hAt(x + 1, y + 1);
       const dx = (tr + 2 * r + br) - (tl + 2 * l + bl);
       const dy = (bl + 2 * b + br) - (tl + 2 * t + tr);
+      // CanvasTexture rows are flipped on upload, so +v points toward row 0.
       let nx = -dx * strength;
-      let ny = -dy * strength;
+      let ny = dy * strength;
       let nz = 1.0;
       const inv = 1 / Math.hypot(nx, ny, nz);
       nx *= inv;
