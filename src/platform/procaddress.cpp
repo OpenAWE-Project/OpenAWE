@@ -18,14 +18,40 @@
  * along with OpenAWE. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <GLFW/glfw3.h>
+#include "src/common/types.h"
 
 #include "src/platform/procaddress.h"
 
+#if OS_IOS
+#include <dlfcn.h>
+#endif
+
+#if OS_LINUX || OS_MACOS || OS_WINDOWS
+#include <GLFW/glfw3.h>
+#endif
+
 namespace Platform {
+
+#if OS_LINUX || OS_MACOS || OS_WINDOWS
 
 void *getProcAddressGL(const char *name) {
 	return reinterpret_cast<void*>(glfwGetProcAddress(name));
 }
+
+#elif OS_IOS
+
+void* getProcAddressGL(const char* name) {
+	// For iOS we just load the proc address by dlsym out of the default context
+	return dlsym(RTLD_DEFAULT, name);
+}
+
+#else
+
+void* getProcAddressGL(const char* name) {
+	// For every other system, we just return a nullptr always by default
+	return nullptr;
+}
+
+#endif
 
 } // End of namespace Platform
