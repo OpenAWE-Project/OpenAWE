@@ -19,6 +19,7 @@
  */
 
 #include <map>
+#include <ranges>
 
 #include <glm/glm.hpp>
 

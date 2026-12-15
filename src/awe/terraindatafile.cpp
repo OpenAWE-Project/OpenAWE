@@ -21,6 +21,7 @@
 #include <stdexcept>
 #include <vector>
 #include <regex>
+#include <format>
 
 #include <spdlog/spdlog.h>
 #include <glm/gtx/string_cast.hpp>

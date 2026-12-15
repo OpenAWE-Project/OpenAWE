@@ -24,6 +24,7 @@
 #include <stdexcept>
 #include <source_location>
 #include <string_view>
+#include <string>
 #include <format>
 
 #define CreateException(...) Common::Exception("{}:{}: {}", __FILE__, __LINE__, std::format(__VA_ARGS__))

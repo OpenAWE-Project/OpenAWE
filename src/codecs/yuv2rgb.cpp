@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <ranges>
 
 #if __SSSE3__
 #	include <tmmintrin.h>

@@ -25,6 +25,7 @@
 #include <vector>
 #include <regex>
 #include <charconv>
+#include <ranges>
 
 #include <boost/lexical_cast.hpp>
 #include <boost/algorithm/string.hpp>
