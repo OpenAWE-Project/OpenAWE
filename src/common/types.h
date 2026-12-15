@@ -32,8 +32,8 @@
  */
 #define OS_LINUX linux || __linux
 #define OS_ANDROID __ANDROID__
-#define OS_MACOS macintosh || Macintosh || __APPLE__ || __MACH__
 #define OS_IOS (__APPLE__ || __MACH__) && __ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__
+#define OS_MACOS (macintosh || Macintosh || __APPLE__ || __MACH__) && !OS_IOS
 #define OS_WINDOWS _WIN32 || _WIN64 || __WIN32__ || __TOS_WIN__ || __WINDOWS__
 
 /*
