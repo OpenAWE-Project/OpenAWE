@@ -46,9 +46,6 @@ public:
 
 private:
 	bool _forceX11{};
-
-	static void monitorCallback(GLFWmonitor* monitor, int event);
-	static void errorCallback(int code, const char *description);
 };
 
 }

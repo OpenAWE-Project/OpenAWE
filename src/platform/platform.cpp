@@ -29,6 +29,9 @@
 static_assert((GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 4) || GLFW_VERSION_MAJOR > 3,
               "GLFW >= 3.4.0 is required");
 
+static void monitorCallback(GLFWmonitor* monitor, int event);
+static void errorCallback(int code, const char *description);
+
 namespace Platform {
 Platform::Platform() {
 	glfwSetErrorCallback(&Platform::errorCallback);
@@ -65,11 +68,12 @@ void Platform::update() {
 	glfwPollEvents();
 }
 
-void Platform::monitorCallback(GLFWmonitor *monitor, int event) {
+void monitorCallback(GLFWmonitor *monitor, int event) {
 	ImGui_ImplGlfw_MonitorCallback(monitor, event);
 }
 
-void Platform::errorCallback(int code, const char *description) {
+void errorCallback(int code, const char *description) {
 	spdlog::error("GLFW Error {}: {}", code, description);
 }
-}
+
+} // End of namespace Platform
