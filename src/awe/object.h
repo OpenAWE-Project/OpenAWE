@@ -27,6 +27,11 @@
 
 namespace AWE::Templates {
 
+struct BoundBox {
+	glm::vec3 min{};
+	glm::vec3 max{};
+};
+
 struct Skeleton {
 	std::string name;
 	uint32_t id;
@@ -44,12 +49,23 @@ struct CellInfo {
 	int32_t lowDetailFoliageCount, highDetailFoliageCount;
 };
 
+struct CellOverlap {
+	uint32_t staticObjectId;
+	BoundBox boundBox;
+};
+
 struct StaticObject {
 	glm::vec3 position;
 	glm::mat3 rotation;
 
 	rid_t meshResource;
 	rid_t physicsResource;
+
+	uint32_t flags;
+	uint8_t ao;
+	uint32_t waterLevel;
+	uint32_t reflectionLevel;
+	uint32_t shadowPVS; // PVS = Possible Visible Set
 };
 
 struct AnimationParameters {
@@ -207,7 +223,7 @@ struct ResourceMetadata {
 struct FoliageMeshMetadata {
 	uint32_t vertexBufferBytes;
 	uint32_t indexCount;
-	Common::BoundBox boundBox;
+	BoundBox boundBox;
 	std::vector<rid_t> textureRids;
 };
 
@@ -218,7 +234,7 @@ struct HavokAnimationMetadata {
 struct MeshMetadata {
 	uint32_t vertexBufferBytes;
 	uint32_t indexCount;
-	Common::BoundBox boundBox;
+	BoundBox boundBox;
 	bool hasBones;
 	std::vector<rid_t> textureRids;
 };
@@ -435,6 +451,11 @@ struct Weapon {
 	int reloadCount;
 	int penetrationCount;
 	glm::vec3 barrellOffset;
+};
+
+struct LowDetailCellInfo {
+	BoundBox boundBox;
+	glm::mat4x3 terrainBoundBox;
 };
 
 } // End of namespace AWE::Templates

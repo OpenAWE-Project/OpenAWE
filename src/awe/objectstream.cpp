@@ -39,17 +39,13 @@ ObjectReadStream::ObjectReadStream() {
 ObjectStream::~ObjectStream() {
 }
 
-void ObjectStream::resourceID(rid_t &rid) {
-	variable("rid", rid, true);
+void ObjectStream::boundBox(Templates::BoundBox &boundBox) {
+	variable("min", boundBox.min);
+	variable("max", boundBox.max);
 }
 
-void ObjectStream::boundBox(Common::BoundBox &aabb) {
-	variable("xmin", aabb.xmin);
-	variable("ymin", aabb.ymin);
-	variable("zmin", aabb.zmin);
-	variable("xmax", aabb.xmax);
-	variable("ymax", aabb.ymax);
-	variable("zmax", aabb.zmax);
+void ObjectStream::resourceID(rid_t &rid) {
+	variable("rid", rid, true);
 }
 
 void ObjectStream::staticObject(Templates::StaticObject &staticObject) {
@@ -59,7 +55,12 @@ void ObjectStream::staticObject(Templates::StaticObject &staticObject) {
 	object("physicsResource", staticObject.physicsResource, kRID);
 	skip(4);
 	object("meshResource", staticObject.meshResource, kRID);
-	skip(17);
+	variable("flags", staticObject.flags);
+	// variable("ao", staticObject.ao);
+	skip(1);
+	variable("waterLevel", staticObject.waterLevel);
+	variable("reflectionLevel", staticObject.reflectionLevel);
+	variable("shadowPVS", staticObject.shadowPVS);;
 }
 
 void ObjectStream::dynamicObject(Templates::DynamicObject &dynamicObject, unsigned int version) {
@@ -710,7 +711,7 @@ void ObjectStream::textureMetadata(Templates::TextureMetadata &textureMetadata) 
 void ObjectStream::object(Object &value, ObjectType type, unsigned int version) {
 	switch (type) {
 		case kRID: resourceID(as<rid_t>(value)); break;
-		case kAABB: boundBox(as<Common::BoundBox>(value)); break;
+		case kAABB: boundBox(as<Templates::BoundBox>(value)); break;
 		case kStaticObject: staticObject(as<Templates::StaticObject>(value)); break;
 		case kDynamicObject: dynamicObject(as<Templates::DynamicObject>(value), version); break;
 		case kDynamicObjectScript: dynamicObjectScript(as<Templates::DynamicObjectScript>(value), version); break;

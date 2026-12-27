@@ -26,6 +26,8 @@
 
 static const uint32_t kDeadBeef   = 0xDEADBEEF;
 
+static constexpr auto kHashBoundBox = Common::crc32(Common::toLower("r::BoundBox"));
+
 static constexpr auto kContentHashResourceID           = Common::crc32(Common::toLower("content::ResourceID"));
 static constexpr auto kContentHashStaticObject         = Common::crc32(Common::toLower("content::StaticObject"));
 static constexpr auto kContentHashDynamicObject        = Common::crc32(Common::toLower("content::DynamicObject"));
@@ -104,6 +106,8 @@ Object ObjectBinaryReadStreamV2::readObject(ObjectType type, unsigned int versio
 
 uint32_t ObjectBinaryReadStreamV2::getContentHash(ObjectType type) const {
 	switch (type) {
+		case kBoundBox: return kHashBoundBox;
+
 		case kRID: return kContentHashResourceID;
 		case kStaticObject: return kContentHashStaticObject;
 		case kDynamicObject: return kContentHashDynamicObject;

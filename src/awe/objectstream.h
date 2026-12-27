@@ -41,8 +41,9 @@ public:
 	virtual ~ObjectStream();
 
 protected:
+	void boundBox(Templates::BoundBox &boundBox);
+
 	void resourceID(rid_t &);
-	void boundBox(Common::BoundBox &aabb);
 	void staticObject(Templates::StaticObject &staticObject);
 	void dynamicObject(Templates::DynamicObject &dynamicObject, unsigned int version);
 	void attachmentContainer(Templates::AttachmentContainer &attachmentContainer, unsigned int version);
