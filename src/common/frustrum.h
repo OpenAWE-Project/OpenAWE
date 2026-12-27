@@ -23,7 +23,7 @@
 
 #include <vector>
 
-#include "src/common/types.h"
+#include "src/common/boundshapes.h"
 
 namespace Common {
 

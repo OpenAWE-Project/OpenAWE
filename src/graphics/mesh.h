@@ -24,7 +24,7 @@
 #include <memory>
 #include <optional>
 
-#include "src/common/uuid.h"
+#include "src/common/boundshapes.h"
 
 #include "src/graphics/material.h"
 #include "src/graphics/buffer.h"

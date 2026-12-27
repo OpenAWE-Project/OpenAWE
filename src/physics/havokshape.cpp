@@ -20,6 +20,7 @@
 
 #include <glm/gtx/quaternion.hpp>
 
+#include "src/common/boundshapes.h"
 #include "src/common/exception.h"
 
 #include "src/awe/resman.h"

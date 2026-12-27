@@ -23,6 +23,7 @@
 
 #include <glm/glm.hpp>
 
+#include "src/common/boundshapes.h"
 #include "src/common/readstream.h"
 #include "src/common/types.h"
 

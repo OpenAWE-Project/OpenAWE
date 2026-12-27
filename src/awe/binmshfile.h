@@ -25,6 +25,7 @@
 #include <map>
 #include <variant>
 
+#include "src/common/boundshapes.h"
 #include "src/common/readstream.h"
 
 namespace AWE {
