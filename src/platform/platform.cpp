@@ -29,12 +29,18 @@
 static_assert((GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 4) || GLFW_VERSION_MAJOR > 3,
               "GLFW >= 3.4.0 is required");
 
-static void monitorCallback(GLFWmonitor* monitor, int event);
-static void errorCallback(int code, const char *description);
+void monitorCallback(GLFWmonitor *monitor, int event) {
+	ImGui_ImplGlfw_MonitorCallback(monitor, event);
+}
+
+void errorCallback(int code, const char *description) {
+	spdlog::error("GLFW Error {}: {}", code, description);
+}
 
 namespace Platform {
+
 Platform::Platform() {
-	glfwSetErrorCallback(&Platform::errorCallback);
+	glfwSetErrorCallback(&errorCallback);
 }
 
 void Platform::forceX11(bool enabled) {
@@ -53,7 +59,7 @@ void Platform::init() {
 	if (result == GLFW_FALSE)
 		throw std::runtime_error("Failed to initialize glfw");
 
-	glfwSetMonitorCallback(&Platform::monitorCallback);
+	glfwSetMonitorCallback(&monitorCallback);
 }
 
 void Platform::terminate() {
@@ -66,14 +72,6 @@ double Platform::getTime() {
 
 void Platform::update() {
 	glfwPollEvents();
-}
-
-void monitorCallback(GLFWmonitor *monitor, int event) {
-	ImGui_ImplGlfw_MonitorCallback(monitor, event);
-}
-
-void errorCallback(int code, const char *description) {
-	spdlog::error("GLFW Error {}: {}", code, description);
 }
 
 } // End of namespace Platform
