@@ -83,14 +83,6 @@ jobs:
         shell: bash
         run: |
           vcpkg update
-          nuget sources Add \
-            -source "https://nuget.pkg.github.com/${{ github.actor }}/index.json" \
-            -name "GitHub" \
-            -storepasswordincleartext \
-            -username "${{ github.actor }}" \
-            -password "${{ github.token }}"
-          nuget setapikey "${{ github.token }}" \
-            -source "https://nuget.pkg.github.com/${{ github.actor }}/index.json"
           vcpkg install zlib glfw3 libogg libvorbis libtheora spdlog openal-soft bullet3 fmt gtest tinyxml2 glm opengl lz4 boost-dynamic-bitset boost-math boost-algorithm boost-pfr shaderc
 
       - name: Install dependencies with brew
@@ -99,7 +91,7 @@ jobs:
           brew install zlib glfw libogg libvorbis theora spdlog openal-soft bullet fmt googletest tinyxml2 glm lz4 boost ccache shaderc
 
       - name: Cache non-Windows build with ccache
-        if: ${{ matrix.os != 'windows-2019' }}
+        if: ${{ matrix.os != 'windows-2022' }}
         uses: actions/cache@v3
         with:
           path: ${{github.workspace}}/.ccache
